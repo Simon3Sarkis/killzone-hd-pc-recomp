@@ -6,12 +6,14 @@
 #include "rate.h"
 #include "input.h"
 #include "pads.h"
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <cstring>
 #include <string>
 namespace tmx { u32 code_marks[1024]; }                                  // test builds only (work/killzone1/marks.sh): how often the marked places ran
-namespace tmx::rt { bool photo_frozen(); }                               // photo_game.cpp
+namespace tmx::rt { bool photo_frozen(); namespace comfort { bool blur(); bool grain(); } }                               // photo_game.cpp
 namespace tmx::rt {
 namespace pace {
 constexpr u32 kTick = 0x21C0A8; constexpr double kLongest = 4 / 30.0;      // the game's own limit: below 7.5 pictures a second it goes slower
@@ -72,6 +74,7 @@ bool hook(Ppu& c, u8* m, u32 at) {                                     // patche
 static Fn* colour_was;
 static void colour(Ppu& c, u8* m) {
     static FILE* const file = getenv("TMX_PACE_COLOUR") ? fopen(getenv("TMX_PACE_COLOUR"), "wb") : nullptr; if (file) { const double t = seconds_now(); fwrite(&t, 8, 1, file); float x[20]; for (u32 i = 0; i < 20; i++) x[i] = rf(m, (u32)c.r[3] + i * 4); fwrite(x, 4, 20, file); for (u32 i = 0; i < 20; i++) x[i] = rf(m, (u32)c.r[4] + i * 4); fwrite(x, 4, 20, file); }
+    const u32 record = (u32)c.r[3]; struct Off { u8* m; u32 at; ~Off() { if (!comfort::blur()) st32(m + at + 0x40, 0); if (!comfort::grain()) st32(m + at + 0x44, 0); } } off{ m, record };      // strength of blur and of grain (steady.cpp)
     const float k = (float)code_state().part; if (k >= 1) { c.pad0 = 1; return colour_was(c, m); } const u32 now = (u32)c.r[3]; float old[16]; for (u32 i = 0; i < 16; i++) old[i] = rf(m, now + i * 4);
     c.pad0 = 1; colour_was(c, m); const float share = 2 - 2 * std::exp2(-k); for (u32 i = 0; i < 16; i++) stf(m + now + i * 4, old[i] + (rf(m, now + i * 4) - old[i]) * share);
 }
@@ -92,18 +95,24 @@ u32 player_of(const u8* m, u32 port) {
 }
 static Fn* look_was; static std::atomic<u64> looked, looked_two;      // when the view of the first and of the second player was last made
 static u32 of_object(Ppu& c, u8* m, u32 object, u32 way, u32 site) { c.r[3] = object; call(c, m, site, (u32)ld32(m + (u32)ld32(m + (u32)ld32(m + object) + way)) & ~3u); return (u32)c.r[3]; }
+static struct { u32 at, ours, was; } lent; static struct { float asked, from, rest; } owed;                             // the mounted machine gun reads the turn after this function: it stays there until the next picture. The gun turns by its own step, which is that of another picture: what it turned too little or too much comes with the next one (owed)
 static void look(Ppu& c, u8* m) {
-    u32 turned = 0, turn = 0;
+    u32 turned = 0, turn = 0; bool gun = false;
     const u32 view = (u32)c.r[3], main = (u32)ld32(m + 0x828734), world = main ? (u32)ld32(m + main + 0x78) : 0, player = world && (s32)ld32(m + world + 0x218) > 0 ? (u32)ld32(m + world + 0x220) : 0;
     if (world && (s32)ld32(m + world + 0x218) > 1) if (const u32 two = player_of(m, 1); two && view == (u32)ld32(m + two + 0xD8)) looked_two = micros();
     if (player && view == (u32)ld32(m + player + 0xD8)) {
+        if (lent.at) { if ((u32)ld32(m + lent.at) == lent.ours) st32(m + lent.at, lent.was); lent.at = 0; }
         looked = micros(); const double step = c.f[1]; const u32 body = (u32)ld32(m + view + 0x31C), wants = ld32(m + view + 0x324) ? (u32)ld32(m + (u32)ld32(m + view + 0x32C)) : 0;
-        if (float right, down; body && wants && step > 0 && pads_mouse(0, right, down)) {
-            constexpr double k = 0.05 * 3.14159265358979 / 180; const u64 r3 = c.r[3], lr = c.lr; const double f1 = c.f[1]; const u32 stick = of_object(c, m, wants, 92, 0x4B6184); of_object(c, m, body, 408, 0x1FAC90); const double across = c.f[1]; of_object(c, m, body, 420, 0x1FA764); const double up = c.f[1]; c.r[3] = r3; c.lr = lr; c.f[1] = f1;
-            turned = stick; turn = (u32)ld32(m + stick + 0x18); if (across > 0) stf(m + stick + 0x18, ldf(m + stick + 0x18) - right * k / (across * step)); if (up > 0) stf(m + stick + 0x88, ldf(m + stick + 0x88) - down * k / (up * step));
+        constexpr double k = 0.05 * 3.14159265358979 / 180; const bool mounted = body && ld32(m + body + 0x45C); if (!mounted) owed = {};
+        if (owed.asked) { const float missing = owed.asked - (float)std::remainder(rf(m, body + 0x6C) - owed.from, 6.283185307179586); owed.rest = (owed.asked > 0 ? missing : -missing) < 0.9f * std::fabs(owed.asked) && std::fabs(missing) > 1e-5f ? missing : 0; owed.asked = 0; }      // next to nothing was turned: it stands at the end of its way
+        float right = 0, down = 0; const bool moved = body && wants && step > 0 && pads_mouse(0, right, down); if (!moved) right = down = 0; if (body && wants && step > 0 && (moved || owed.rest)) {
+            // The gun: 55 degrees in one picture at most, past half a circle the game takes the other end of its way
+            if (mounted) { right = std::clamp(right - (float)(owed.rest / k), -1100.f, 1100.f); owed = { 0, 0, 0 }; } const u64 r3 = c.r[3], lr = c.lr; const double f1 = c.f[1]; const u32 stick = of_object(c, m, wants, 92, 0x4B6184); of_object(c, m, body, 408, 0x1FAC90); const double across = c.f[1]; of_object(c, m, body, 420, 0x1FA764); const double up = c.f[1]; c.r[3] = r3; c.lr = lr; c.f[1] = f1;
+            gun = ld32(m + body + 0x45C) != 0; turned = stick; turn = (u32)ld32(m + stick + 0x18); if (gun && !(turn & 0x7FFFFFFF) && across > 0) owed = { (float)(-right * k), rf(m, body + 0x6C), 0 }; if (across > 0) stf(m + stick + 0x18, ldf(m + stick + 0x18) - right * k / (across * step)); if (up > 0) stf(m + stick + 0x88, ldf(m + stick + 0x88) - down * k / (up * step));
         }
     }
-    c.pad0 = 1; look_was(c, m); if (turned) st32(m + turned + 0x18, turn);      // it is not made anew for every picture
+    if (static const bool tell = getenv("TMX_PACE_TELL") != nullptr; tell && player && view == (u32)ld32(m + player + 0xD8)) if (const u32 body = (u32)ld32(m + view + 0x31C); body) if (static u64 told; micros() - told > 250000) { told = micros(); log("LOOK mounted %X state %X gun %.4f yaw %.4f pitch %.4f view %.4f at %.2f %.2f %.2f", (u32)ld32(m + body + 0x45C), (u32)ld32(m + body + 0x438), ld32(m + body + 0x45C) ? rf(m, (u32)ld32(m + body + 0x45C) + 0x6C) : 0, rf(m, body + 0x6C), rf(m, view + 0x14C), rf(m, view + 0x148), rf(m, body + 0x50), rf(m, body + 0x54), rf(m, body + 0x58)); }
+    c.pad0 = 1; look_was(c, m); if (turned && gun) lent = { turned + 0x18, (u32)ld32(m + turned + 0x18), turn }; else if (turned) st32(m + turned + 0x18, turn);      // it is not made anew for every picture
 }
 bool plays(u32 port) { return micros() - (port ? looked_two : looked) < 200000; }      // this player walks and looks round now
 u32 where(u32) { return micros() - looked < 200000 ? input::IN_AIM : input::IN_MENU; }      // what the keys and the mouse do
@@ -112,12 +121,17 @@ u32 where(u32) { return micros() - looked < 200000 ? input::IN_AIM : input::IN_M
 // And they fetch their messages in that call ("the wire is open", "area reached"), from a box at [main+B4] (+8 how many, +C room for, +10 the messages) that the loop empties in every picture right behind the scripts (21AE70). In a picture without scripts the messages are taken
 // out before, and laid back in front of the new ones when the box is asked next, 186568 in the next picture: every message is seen exactly once.
 struct Box { u32 at, script, many, room, list; u64 time; } kept; u32 kept_many, kept_twice; Fn *script_was, *box_was;
+// TMX_PACE_CALL=SECONDS:NAME, tests: once, so many seconds into a part, this function of its script runs, the way OnUpdate does (InitializeISAHMG puts the first mission's machine gun there)
+void order(Ppu& c, u8* m) {
+    static const char* const e = getenv("TMX_PACE_CALL"); static const char* const name = e && strchr(e, ':') ? strchr(e, ':') + 1 : nullptr; static bool done; if (!name || done || rf(m, (u32)c.r[31] + 0x5C) < atof(e)) return; done = true;
+    const Ppu was = c; const u32 at = ((u32)c.r[1] - 0x400) & ~15u; strcpy((char*)m + at, name); c.r[1] = at - 0x100; st64(m + (u32)c.r[1], was.r[1]); c.r[4] = at; c.pad0 = 1; script_was(c, m); c = was; log("PACE: the script's %s ran", name);
+}
 void script(Ppu& c, u8* m) {
     if (const u32 from = (u32)c.lr; from == 0x21ADCC || from == 0x21ADE8) {
         static const bool off = getenv("TMX_NO_SCRIPT_PACE") != nullptr; if (photo_frozen() || (!off && rate_now() != 30 && !code_state().tick)) {
             const u32 main = (u32)c.r[31], q = (u32)ld32(m + main + 0xB4); if (q) if (const u32 n = (u32)ld32(m + q + 8)) { kept = { q, (u32)ld32(m + main + 0x164), n, (u32)ld32(m + q + 0xC), (u32)ld32(m + q + 0x10), micros() }; kept_many += n; for (u32 o : { 8, 0xC, 0x10 }) st32(m + q + o, 0); }
             return; }
-        if (from == 0x21ADE8) script_calls++; }
+        if (from == 0x21ADE8) { script_calls++; order(c, m); } }
     c.pad0 = 1; script_was(c, m);
 }
 void box(Ppu& c, u8* m) {

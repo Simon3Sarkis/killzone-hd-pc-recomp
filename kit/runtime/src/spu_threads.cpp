@@ -80,10 +80,22 @@ u64 sound::engine_idle() {                                            // SPU5 is
 void line_changed(u32 ea, u32 size) {                                 // called after a store when line_sleepers is not 0
     for (u32 i = 0, n = made_count; i < n; i++) if (SpuThread* t = made[i]) { u32 l = t->sleeps_on; if (l != ~0u && l + 128 > ea && l < ea + size) poke(*t); }
 }
+// A plain store that counts although it may write what was there already. On the console every store into a line ends the reservations on it; here a plain one is only seen by what it changes. A game that wakes its SPUs by writing
+// one and the same word into the line they wait on was heard once and never again (found in a job manager of a game's own: AAAAAAAA for every job, from the main thread and as a label from the graphics chip). To be called behind the store
+void line_written(u32 ea) {
+    volatile LONG* line = (volatile LONG*)&line_version(ea); u32 v; do v = line_read(ea); while (InterlockedCompareExchange(line, (LONG)(v | 1), (LONG)v) != (LONG)v);
+    InterlockedExchange(line, (LONG)(v + 2)); if (line_sleepers.load(std::memory_order_relaxed)) line_changed(ea & ~127u, 128);
+}
 static const bool flush_way = [] { const char* e = getenv("TMX_FLUSH"); return !e || *e != '0'; }();
 static bool same_line(const u8* a, const u8* b) { __m256i x = _mm256_setzero_si256(); for (u32 i = 0; i < 128; i += 32) x = _mm256_or_si256(x, _mm256_xor_si256(_mm256_loadu_si256((const __m256i*)(a + i)), _mm256_loadu_si256((const __m256i*)(b + i)))); return _mm256_testz_si256(x, x); }
 // Sony's libraries put work up with plain stores (cellSpursReadyCountStore: one byte), which nobody sees but the processor of the console. An SPU that slept noticed them when its time was over, a millisecond late:
 // in one game 20,000 times in half a minute, and the main thread stood still meanwhile. So import_call looks after each call of such a library. TMX_LINES=0: not
+// 16 bytes that the graphics chip writes into a line which SPUs change with reservations, in one piece and never between an SPU's look and its store. In several plain steps a 0 that was a 0 before could not be seen, and an SPU that was just taking the
+// signal before it wrote "taken" over the new one: 570 of 20,000 were lost in the test, and a game that starts its SPUs with a report stood still for ever
+void line_put16(u32 ea, const void* from) {
+    volatile LONG* line = (volatile LONG*)&line_version(ea); u32 v; do v = line_read(ea); while (InterlockedCompareExchange(line, (LONG)(v | 1), (LONG)v) != (LONG)v);
+    _mm_store_si128((V*)(g + (ea & ~15u)), _mm_loadu_si128((const V*)from)); InterlockedExchange(line, (LONG)(v + 2)); if (line_sleepers.load(std::memory_order_relaxed)) line_changed(ea & ~127u, 128);
+}
 void lines_looked_at() {
     static const bool off = [] { const char* e = getenv("TMX_LINES"); return e && *e == '0'; }(); if (off) return; if (!flush_way) _mm_mfence();
     for (u32 i = 0, n = made_count; i < n; i++) if (SpuThread* t = made[i]) { const u32 l = t->sleeps_on; if (l != ~0u && !same_line(g + l, t->kept)) poke(*t); }
@@ -204,6 +216,18 @@ static void transfer_raw(SpuThread& t, bool put, u32 lsa, u32 ea, u32 n) {
     if (put) { static std::atomic<bool> said; if (maps_code(*raws[k].t, o, n) && !said.exchange(true)) log("%s writes %X bytes to %X, where or beside which raw SPU %u has code: new code is only noticed at its next start", t.name, n, ea, k); copy(g + ea, t.ls + lsa, n); _ReadWriteBarrier(); changed(ea, n); }
     else { if (n >= 64 && maps_code(t, lsa, n)) code_arrives(t, lsa, ea, n); copy(t.ls + lsa, g + ea, n); }
 }
+// An SPU writes a piece of the graphics commands, up to 16 KB in one transfer, and the gate at its beginning (a jump to itself, where the chip waits) is written over with it. On the console the chip is too slow to be behind the gate before the rest has come;
+// our reader was there: it found the commands of an earlier picture, drew nonsense and wrote into memory that was not its own (a game stopped in its own checks after 80 to 120 seconds). So the 16 bytes with the gate go last, after a whole list too
+struct Last16 { u32 ea; alignas(16) u8 b[16]; }; static thread_local std::vector<Last16> held_gates; static thread_local bool in_list;
+static void open_gates() { if (held_gates.empty()) return; _ReadWriteBarrier(); for (Last16& x : held_gates) { _mm_store_si128((V*)(g + x.ea), _mm_load_si128((const V*)x.b)); changed(x.ea, 16); } held_gates.clear(); }
+static bool put_behind_gate(const u8* from, u32 ea, u32 n) {           // false: no gate there, nothing was done
+    for (u32 i = 0, end = std::min(n, 128u); i < end; i += 16) {
+        const V there = _mm_load_si128((const V*)(g + ea + i)); if (!_mm_movemask_epi8(_mm_cmpeq_epi32(_mm_and_si128(there, _mm_set1_epi32((int)0x030000E0)), _mm_set1_epi32(0x20)))) continue;      // no word that begins with 001 and ends with 00 (console's order): not a jump
+        bool gate = false; for (u32 k = 0; k < 16; k += 4) if (const u32 shut = shut_gate(ea + i + k)) gate |= (u32)ld32(g + ea + i + k) == shut; if (!gate) continue;
+        if (i) copy(g + ea, from, i); if (n > i + 16) copy(g + ea + i + 16, from + i + 16, n - i - 16); Last16 x; x.ea = ea + i; memcpy(x.b, from + i, 16); held_gates.push_back(x); if (!in_list) open_gates(); return true;
+    }
+    return false;
+}
 static void transfer(SpuThread& t, bool put, u32 lsa, u32 eah, u32 ea, u32 n) {
     if (!n) return; lsa &= LS - 1; bool whole = !((lsa | ea | n) & 15) && n <= 0x4000, part = n < 16 && !(n & (n - 1)) && !(ea & (n - 1)) && ((lsa ^ ea) & 15) == 0;
     if ((!whole && !part) || lsa + n > LS || eah) keep_beside_log(t), stop("%s: transfer of %X bytes between %X and %X_%08X, which the console refuses (at %X)", t.name, n, lsa, eah, ea, t.c.at);
@@ -215,7 +239,7 @@ static void transfer(SpuThread& t, bool put, u32 lsa, u32 eah, u32 ea, u32 n) {
         if (put && maps_code(o_, o, n)) { static std::atomic<bool> told; if (!told.exchange(true)) log("%s writes %X bytes over code of %s, at %X", t.name, n, o_.name, o); }
         if (put) copy(there, t.ls + lsa, n); else copy(t.ls + lsa, there, n); return;
     }
-    if (put) { copy(there, t.ls + lsa, n); _ReadWriteBarrier(); WATCH(t, "writes", ea, n); changed(ea, n); } else {
+    if (put) { if (!(n >= 16 && !(ea & 15) && put_behind_gate(t.ls + lsa, ea, n))) copy(there, t.ls + lsa, n); _ReadWriteBarrier(); WATCH(t, "writes", ea, n); changed(ea, n); } else {
 #ifdef TMX_LOOK_ALWAYS                                                // for the test "spuarrivals": without the maps the same must come out
         code_arrives(t, lsa, ea, n);
 #else
@@ -224,7 +248,7 @@ static void transfer(SpuThread& t, bool put, u32 lsa, u32 eah, u32 ea, u32 n) {
 #endif
         copy(t.ls + lsa, there, n); WATCH(t, "reads", ea, n); }
 }
-static bool run_list(SpuThread& t, u32 tag, Command& k) {             // false: it stopped at a stall mark, k is what remains
+static bool run_list(SpuThread& t, u32 tag, Command& k) { struct In { In() { in_list = true; } ~In() { in_list = false; open_gates(); } } in;             // false: it stopped at a stall mark, k is what remains
     while (k.size >= 8) {
         const u8* e = t.ls + (k.eal & (LS - 8)); u32 head = (u32)ld32(e), n = head & 0x7FFF, ea = (u32)ld32(e + 4); k.eal += 8; k.size -= 8;
         transfer(t, !(k.op & 0x40), (k.lsa & ~15u) | (ea & 15), k.eah, ea, n); k.lsa = ((k.lsa & ~15u) + (n + 15 & ~15u));
@@ -315,12 +339,13 @@ static void fresh(SpuThread& t) {                                     // what a 
 }
 static void start_image(SpuThread& t) {
     Spu& c = t.c; memset(&c, 0, sizeof c); memset(t.code_map, 0, sizeof t.code_map); c.ls = t.ls; c.thread = &t; memset(t.ls, 0, LS); fresh(t);
-    { Shared s(t); t.in.clear(); t.out_full = t.sig_full[0] = t.sig_full[1] = false; t.sig[0] = t.sig[1] = 0; }
+    { Shared s(t); t.in.clear(); t.out_full = false; }          // not the signals: one that came between the making of the group and its start is there when the program asks (on the console the thread that starts it often goes first, here it may be later)
     for (auto& s : t.image) if (s.kind == 1) { code_arrives(t, s.at, s.from, s.size); memcpy(t.ls + s.at, g + s.from, s.size); } else if (s.kind == 2) for (u32 i = 0; i + 4 <= s.size; i += 4) st32(t.ls + s.at + i, s.from);
     for (int i = 0; i < 4; i++) c.r[3 + i] = _mm_set_epi64x((s64)t.args[i], 0); c.r[1] = _mm_set_epi32(LS - 16, 0, 0, 0);
 }
+static void no_signals(SpuThread& t) { Shared s(t); t.sig_full[0] = t.sig_full[1] = false; t.sig[0] = t.sig[1] = 0; }
 static void end_thread(SpuThread& t) {                                // by the thread itself, as the last thing it does
-    t.doing = nullptr; if (t.raw) { t.raw->runs = false; return; } AllLocked l; Group& o = *t.group; if (--o.running) return; o.state = Group::READY; o.ended = true; if (!o.cause) { o.cause = 2; o.status = 0; } log("%s: all threads of the group have ended (cause %u, status %X)", t.name, o.cause, o.status);
+    t.doing = nullptr; if (t.raw) { t.raw->runs = false; return; } AllLocked l; Group& o = *t.group; if (--o.running) return; for (SpuThread* x : o.t) if (x) no_signals(*x); o.state = Group::READY; o.ended = true; if (!o.cause) { o.cause = 2; o.status = 0; } log("%s: all threads of the group have ended (cause %u, status %X)", t.name, o.cause, o.status);
     WakeAllConditionVariable(&group_ended);
 }
 static void tell_to_die(Group& o, SpuThread* but) { for (u32 i = 0; i < o.count; i++) if (o.t[i] && o.t[i] != but) { o.t[i]->dying = true; poke(*o.t[i]); } }
@@ -359,7 +384,7 @@ SYS(172, spu_thread_initialize) {  // (thread*, group, number, image, { name, na
     AllLocked l; Group* o = group_of(A(1)); if (!o) return ESRCH_; u32 k = A(2); if (k >= o->count) return EINVAL_; if (o->t[k] || o->state != Group::EMPTY) return EBUSY_; u32 image = A(3), a = A(4), x = A(5); if (ld32(m + image)) stop("an SPU image of kind %X", (u32)ld32(m + image));
     SpuThread* t; if (!spare.empty()) { t = spare.back(); spare.pop_back(); } else t = another((u8*)VirtualAlloc(nullptr, LS, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
     find_images();
-    InitializeSRWLock(&t->lock); t->sleeps_on = ~0u; t->dying = false; t->doing = nullptr; t->host = nullptr; t->group = o; t->index = k; t->id = o->id | k; t->status = 0; t->sig_or = 0; memset(t->ports, 0, sizeof t->ports); u32 name = (u32)ld32(m + a); snprintf(t->name, sizeof t->name, "SPU%u %.24s", k, name ? text(m, name) : o->name);
+    InitializeSRWLock(&t->lock); t->sleeps_on = ~0u; t->dying = false; t->doing = nullptr; t->host = nullptr; t->group = o; t->index = k; t->id = o->id | k; t->status = 0; t->sig_or = 0; no_signals(*t); memset(t->ports, 0, sizeof t->ports); u32 name = (u32)ld32(m + a); snprintf(t->name, sizeof t->name, "SPU%u %.24s", k, name ? text(m, name) : o->name);
     t->entry = (u32)ld32(m + image + 4); t->image.clear(); u32 s = (u32)ld32(m + image + 8), n = (u32)ld32(m + image + 12);
     for (u32 i = 0; i < n; i++, s += 24) { Segment y{ (u32)ld32(m + s), (u32)ld32(m + s + 4), (u32)ld32(m + s + 8), (u32)ld32(m + s + 16) }; if (y.kind == 1 || y.kind == 2) { if ((u64)y.at + y.size > LS) return EINVAL_; t->image.push_back(y); } }
     for (int i = 0; i < 4; i++) t->args[i] = ld64(m + x + 8 * i); o->t[k] = t; bool full = true; for (u32 i = 0; i < o->count; i++) full &= o->t[i] != nullptr; if (full) o->state = Group::READY; st32(m + A(0), t->id); return OK;
@@ -511,8 +536,9 @@ SYS(156, spu_image_open) { static Native *open = find_library("cellFsOpen"), *cl
 SYS(260, spu_image_open_by_fd) { return image_open(c, m, A(0), A(1), A64(2)); }
 
 } namespace tmx { void spu_steps_report(FILE* f); } namespace tmx::rt {      // spu_run.cpp
+} namespace tmx { extern std::atomic<unsigned long long> spu_dropped; } namespace tmx::rt {
 void report_spus(FILE* f) {
-    spu_steps_report(f);
+    spu_steps_report(f); if (const unsigned long long n = spu_dropped) fprintf(f, "  SPU programs: %llu times the table of what is loaded was full and the oldest one was forgotten: it is interpreted since then (spu.h, loaded)\n", n);
     for (u32 i = 0; i < made_count; i++) if (SpuThread* t = made[i]; t && (t->raw ? t->raw->made.load() : t->group && t->group->state == Group::RUNNING)) {
         const Spu& c = t->c; fprintf(f, "  %08X %-28s %s%s%s; last channel at %05X, link %05X; %llu KB moved, %llu commands, %llu instructions interpreted (last at %05X); loaded", t->id, t->name, t == mine ? "THIS ONE " : "", t->raw && !t->raw->runs ? "is stopped" : t->doing ? "waits for " : "runs", t->doing ? t->doing : "", c.at, spu::w0(c, 0) & 0x3FFFF, t->moved >> 10, t->commands, c.interpreted, c.interpreted_at);
         for (u32 k = 0; k < c.loaded_count && k < 16; k++) fprintf(f, " %s@%X", c.loaded[k].program->name, c.loaded[k].bias + c.loaded[k].program->lo); fprintf(f, "\n");

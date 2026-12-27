@@ -20,8 +20,10 @@ static const Setting kSettings[] = {
     { "picture", "window", "TMX_WINDOW_SIZE", "1280x720", "size of the window", 2, 0, 0 },
     { "picture", "aspect", "TMX_ASPECT", "16:9", "shape of the picture. 16:9: as on the console, with black bars on other screens. auto: as the window or the screen. Or 16:10, 21:9, 32:9, any other two numbers from 4:3 to 5:1", 4, 1.333, 5 },
     { "picture", "fov", "TMX_FOV", "1", "how much the camera sees, 1 as on the console, 1.2 a good deal more. 0.5 to 2", 1, 0.5, 2 },
-    { "picture", "fov_weapon", "TMX_FOV_WEAPON", "1", "the same for the weapon and the hands of a game seen through the player's eyes, 1 as on the console, larger numbers draw them smaller. 0.5 to 2", 1, 0.5, 2 },
+    { "picture", "fov_weapon", "TMX_FOV_WEAPON", "1", "the same for the weapon and the hands of a game seen through the player's eyes, 1 as on the console, larger numbers draw them smaller. 0.5 to 2; auto: whatever fits the view, for games that know it", 1, 0.5, 2 },
     { "picture", "detail", "TMX_DETAIL", "original", "how much of the distant world is drawn; less is less work for the processor: original, reduced, low", 3, 0, 0 },
+    { "picture", "hud_size", "TMX_HUD_SIZE", "1", "the size of the signs on the screen, 1 as on the console. 0.5 to 1.5", 1, 0.5, 1.5 },
+    { "picture", "crosshair_size", "TMX_CROSSHAIR_SIZE", "1", "the size of the crosshair, 1 as on the console. 0.25 to 2", 1, 0.25, 2 },
     { "picture", "hud", "TMX_HUD", "centre", "where the signs stand in a wide picture: centre, edges", 3, 0, 0 },
     { "picture", "vsync", "TMX_VSYNC", "1", "1: no torn pictures. 0: a little less delay", 0, 0, 0 },
     { "picture", "camera", "TMX_CAMERA", "free", "the camera behind a car. free: it stays above the ground and out of rocks and slopes. ground: only above the ground. console: it may sink into both, as on the console, and the picture is partly black then. One of: free, ground, console", 3, 0, 0 },
@@ -29,6 +31,8 @@ static const Setting kSettings[] = {
     { "picture", "effects", "TMX_EFFECTS", "cpu", "who computes light, smoke, glow, blur and edges. cpu: as on the console, always at 1280x704, so the 3D picture is not sharper than that. gpu: the graphics card, at the full resolution. One of: cpu, gpu", 3, 0, 0 },
     { "picture", "edges", "TMX_EDGES", "1", "only with effects = gpu. How edges are smoothed: 0 not at all, 1 as on the console, 2 better", 1, 0, 2 },
     { "picture", "motion_blur", "TMX_MOTION_BLUR", "1", "only with effects = gpu. 0: no motion blur", 0, 0, 0 },
+    { "picture", "grain", "TMX_GRAIN", "1", "0: no film grain", 0, 0, 0 },
+    { "picture", "camera_sway", "TMX_CAMERA_SWAY", "1", "0: the view of a game seen through the player's eyes stays still while walking and standing", 0, 0, 0 },
     { "picture", "glow", "TMX_GLOW", "1", "only with effects = gpu. 0: no glow around bright things", 0, 0, 0 },
     { "picture", "draw_distance", "TMX_DRAW_DISTANCE", "100", "how far away things are drawn, and drawn finely, in percent. 100: as on the console. More work for the processor. One of: 100, 150, 200", 3, 0, 0 },
     { "picture", "distance_blur", "TMX_DISTANCE_BLUR", "1", "only with effects = gpu. 0: far things stay sharp", 0, 0, 0 },
@@ -80,6 +84,7 @@ static std::string defaults() {
 #endif
 static bool fits(const Setting& s, const std::string& v) {
     if (!strcmp(s.name, "draw_distance") && (v == "maximum" || v == "300")) return true;       // from an older file: distance.cpp takes both as 200
+    if (!strcmp(s.name, "fov_weapon") && v == "auto") return true;
     if (s.kind == 6) return !v.empty() && v.size() < 200;
     if (s.kind == 0) return v == "0" || v == "1"; if (s.kind == 1) { char* e; double x = strtod(v.c_str(), &e); return !v.empty() && !*e && x >= s.low && x <= s.high; } if (s.kind == 2) { unsigned a, b; int n = 0; return sscanf(v.c_str(), "%ux%u%n", &a, &b, &n) == 2 && n == (int)v.size() && a >= 320 && b >= 180 && a <= 16384 && b <= 16384; }
     if (s.kind == 5 && (v == "display" || v == "unlimited")) return true; if (s.kind == 5) { int n = 0, x = 0; return sscanf(v.c_str(), "%d%n", &x, &n) == 1 && n == (int)v.size() && x >= s.low && x <= s.high; }

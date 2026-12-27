@@ -20,10 +20,10 @@ const std::vector<Kind>& kinds() {
         { "system", '1', false, { { "version", '1', "version" } } },
         { "library", '*', true, { { "file", '1', "prx" }, { "sha1", '1', "sha1" }, { "bytes", '1', "number" }, { "from", '1', "from" }, { "place", '1', "hex" }, { "imports_from", '1', "number" } } },
         { "data", '*', true, { { "file", '1', "path" }, { "sha1", '1', "sha1" }, { "bytes", '1', "number" }, { "from", '1', "from" } } },
-        { "update", '0', false, { { "version", '1', "version" }, { "must_have", '*', "sized" }, { "package", '*', "package" } } },
+        { "update", '0', false, { { "version", '1', "version" }, { "must_have", '*', "sized" }, { "package", '*', "package" }, { "from_maker", '*', "maker" } } },
         { "disc", '1', false, { { "longest_name", '1', "number" }, { "sample", '*', "sized" } } },
         { "pictures", '0', false, { { "states", '0', "list" }, { "places", '0', "list" } } },
-        { "spu", '0', false, { { "sizes", '0', "list" }, { "natives", '0', "list" }, { "repairs", '0', "list" }, { "not_in_picture", '0', "words" } } },
+        { "spu", '0', false, { { "sizes", '0', "list" }, { "natives", '0', "list" }, { "repairs", '0', "list" }, { "not_in_picture", '0', "words" }, { "policies_apart", '0', "yes" } } },
         { "threads", '0', false, { { "second_cache", '0', "words" }, { "sound", '0', "words" } } },
         { "folders", '0', false, { { "renamed", '*', "renamed" } } },
         { "start", '0', false, { { "set", '*', "variable" } } },
@@ -56,6 +56,9 @@ const char* bad_form(string_view form, string_view v) {              // null: it
     if (f("version")) return is_version(v) ? nullptr : "a version as the console writes it, like 01.23"; if (f("number")) return is_number(v) ? nullptr : "a whole number above 0"; if (f("hex")) return v.size() <= 8 && all_of(v, [](char c) { return digit(c) || (c >= 'A' && c <= 'F'); }) ? nullptr : "a hexadecimal number of capital letters and digits";
     if (f("sha1")) return is_sum(v) ? nullptr : "40 hexadecimal digits in small letters"; if (f("path")) return is_path(v) ? nullptr : "a path below the folder of the game with / between the folders"; if (f("guest")) return v[0] == '/' && is_path(v.substr(1)) ? nullptr : "a path of the console, like /dev_bdvd/...";
     if (f("sized")) return split(v, a, b) && is_number(a) && is_path(b) ? nullptr : "a length in bytes and a path"; if (f("package")) return split(v, a, b) && split(b, c, d) && is_version(a) && is_number(c) && is_sum(d) ? nullptr : "a version, a length in bytes and a SHA-1";
+    if (f("maker")) { static constexpr string_view kMaker = "http://b0.ww.np.dl.playstation.net/";      // where Sony keeps the updates of its games, and the only place from which a setup may take one
+        const auto all = [](string_view x, string_view more) { for (char k : x) if (!((k >= '0' && k <= '9') || more.find(k) != more.npos || (more.size() > 6 && ((k >= 'a' && k <= 'z') || (k >= 'A' && k <= 'Z'))))) return false; return true; };
+        return split(v, a, b) && a.size() == 64 && all(a, "abcdef") && b.starts_with(kMaker) && b.ends_with(".pkg") && all(b, "_./:-____") ? nullptr : "a SHA-256 and an address of Sony's update server that ends in .pkg"; }
     if (f("from")) return split(v, a, b) && (a == "disc" || a == "update" || a == "system") && is_path(b) ? nullptr : "disc, update or system, and a path in it"; if (f("renamed")) return is_renamed(v, a, b) ? nullptr : "OLD > NEW"; if (f("variable")) return split(v, a, b) && a.size() > 4 && a.starts_with("TMX_") && all_of(a, [](char c) { return digit(c) || big(c) || c == '_'; }) && is_word(b) ? nullptr : "a variable TMX_... and its value, one word"; return "of a known form";
 }
 // ---- lines
@@ -100,7 +103,7 @@ string read_game_file(string_view text, GameFile& o, string* dump) {
         else if (kind == "library") { GameFile::Library l; plain(l); l.place = (uint32_t)number(one("place"), 16); l.imports_from = (uint32_t)std::min<uint64_t>(number(one("imports_from")), 0xFFFFFFFF); o.libraries.push_back(l); }
         else if (kind == "data") { GameFile::Plain p; plain(p); o.data.push_back(p); }
         else if (kind == "system") o.system_version = one("version");
-        else if (kind == "update") { o.has_update = true; o.update_version = one("version"); o.update_must_have = sized("must_have"); for (auto& x : many("package")) { auto w = words(x); o.packages.push_back({ w[0], number(w[1]), w[2] }); } }
+        else if (kind == "update") { o.has_update = true; o.update_version = one("version"); o.update_must_have = sized("must_have"); for (auto& x : many("package")) { auto w = words(x); o.packages.push_back({ w[0], number(w[1]), w[2] }); } for (auto& x : many("from_maker")) { auto w = words(x); o.from_maker.push_back({ w[0], w[1] }); } }
         else if (kind == "disc") { o.longest_name = number(one("longest_name")); o.samples = sized("sample"); }
         else if (kind == "pictures") { o.states = one("states"); o.places = one("places"); } else if (kind == "spu") { o.sizes = one("sizes"); o.natives = one("natives"); o.repairs = one("repairs"); o.not_in_picture = several("not_in_picture"); }
         else if (kind == "threads") { o.second_cache = several("second_cache"); o.sound_threads = several("sound"); }
@@ -124,7 +127,7 @@ string read_game_file(string_view text, GameFile& o, string* dump) {
     if (!o.has_update) for (const char* kind : { "program", "data" }) if (!each(kind, [&](const Section& s, auto&) { return !text_of(s, "from").starts_with("update ") || r.wrong(line_of(s, "from"), "from names the update, but there is no [update]"); })) return r.error;
     if (dump) {
         dump->clear(); for (auto& s : r.all) { *dump += string("[") + s.kind->name + (s.name.empty() ? "" : " " + s.name) + "] line " + std::to_string(s.line) + "\n"; for (auto& k : s.kind->keys) if (auto i = s.values.find(k.name); i != s.values.end()) for (auto& v : i->second.second) {
-            string t = v; const string_view f = k.form; string_view a, b; if (f == "hex") { char x[16]; snprintf(x, sizeof x, "%llX", (unsigned long long)number(v, 16)); t = x; } else if (f == "renamed") { is_renamed(v, a, b); t = string(a) + " > " + string(b); } else if (f == "words" || f == "small" || f == "package" || f == "variable") { t.clear(); for (auto& w : words(v)) t += (t.empty() ? "" : " ") + w; } else if (f == "sized" || f == "from") { split(v, a, b); t = string(a) + " " + string(b); }
+            string t = v; const string_view f = k.form; string_view a, b; if (f == "hex") { char x[16]; snprintf(x, sizeof x, "%llX", (unsigned long long)number(v, 16)); t = x; } else if (f == "renamed") { is_renamed(v, a, b); t = string(a) + " > " + string(b); } else if (f == "words" || f == "small" || f == "package" || f == "variable" || f == "maker") { t.clear(); for (auto& w : words(v)) t += (t.empty() ? "" : " ") + w; } else if (f == "sized" || f == "from") { split(v, a, b); t = string(a) + " " + string(b); }
             *dump += string("  ") + k.name + " = " + t + "\n"; } }
     }
     return {};

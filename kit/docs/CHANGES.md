@@ -1,5 +1,24 @@
 # What changed in the kit
 
+## 27 December 2026, morning: films in MPEG-2, two more kinds of SPU code, the table of offsets
+- **MPEG-2 films** (`runtime/src/mpeg2.h`, used by `video.cpp`): plain .m2v streams through libvdec. Our own decoder, written from the standard: Windows' own needs a licence that many PCs do not have (error C004F011), and Linux gets the same one. Whole progressive pictures, 4:2:0; fields and 4:2:2 are refused with their name. 4.7 ms for a picture of 1280x720. Test: `tests/film/run.py [FILM.m2v] [--mutate]`, 9 planted mistakes. Not compared with another decoder yet.
+- **Search for SPU programs:** plug-ins of a sound engine (three functions in the header), and a box of pieces without signatures (a table of place, length and name). Test: `tests/scan/spu_programs_test.py`.
+- **SPU translator:** a constant that is no number for the quick version (infinity, to compare with) arriving at a block that can also be entered from outside stopped the translation ("an entry"). Translated code of games that were translated before stays the same: the change only acts where it stopped.
+- **`cellGcmGetOffsetTable`, `cellGcmUnmapIoAddress`** (tests `offsettable`), **system call 343**, size of a memory container (`containersize`).
+- **A report of the graphics chip (method 1800) as a start signal for SPUs: two faults, both seen in the fourth kind of engine.**
+  1. It was told before the copies in front of it had arrived in main memory: the SPUs smoothed the picture before. Seen as tiles of 128 x 128 with a wrong part of the picture. Now the copies come first (`answer_reports`).
+  2. It was written in several plain steps. A game clears the workload flag of its SPU scheduler with it; a 0 where a 0 still was could not be seen, and an SPU just taking the signal before wrote over the new one. The signal was lost for good and the game stood still (2 of 6 starts at 120 pictures a second). Now in one piece under the line's lock (`line_put16`). Test `spureportkept`: 570 of 20,000 lost before, 0 of 100,000 after. **For every game that stands still while the chip waits for a label of its SPUs: look whether they are started by a report.**
+- **A piece of the graphics commands that an SPU writes in one transfer, with the gate at its beginning (a jump to itself, over which the transfer writes too): the gate goes last now** (`put_behind_gate` in spu_threads.cpp). We copy from front to back, so the gate was open while up to 16 KB behind it were still the commands of an earlier picture, and a quick reader read them: "graphics command ... is not one", a wait for a label that nobody writes, or writes into the game's own memory, noticed much later by a check of the game. Test `spugate`: wrong at the second piece before, 100,000 of 100,000 right after. **The quicker the reader gets, the more often this shows. Worth knowing for every game whose SPUs write commands (Edge) and that has a rare stop with one of these signs.**
+- **`gpu::smooth_edges`: a share above 31 is so many 256ths** of the brightest colour (a game of the fourth kind of engine uses 10 and 89). Up to 31 it is a shift as before, the same pictures (test `edges`).
+- **`gpu::smooth_edges` has a last argument `kind`:** 0 as before (the same pictures, byte for byte), 1 the version of the first game, which the fifth game has too: a pixel alone takes 55 of 256. How to see which one a game has: the SPUs leave their marks in the alpha of the finished picture (0x80, 0x40 edges to the right and below, low 4 bits the brightness), so the threshold can be read off, and a lone edge pixel shows the share. With the wrong kind 90 % of the smoothed pixels were other, with the right one 1.4 to 4.4 %. `EDGES_OUT=FILE edges_test BEFORE AFTER LEAST SHARE KIND` writes our picture down.
+- **The kit's tests in an empty game** (the condition for handing a change over): 147 of 147. `latercalls` failed there after `gamedata`, which skips itself but had already set another player's folder; `tests/gpu/run.py` stopped at once and now names and leaves out what needs the picture effects or recorded pictures of a real game. Left as it was: `direct` ("written somewhere else", 3 of 38) fails here with the older kit too: "the card cannot reach the memory itself here".
+- `tests/system/run.py` links again (new_version_menu left out like the other menus).
+
+## 27 December 2026, noon: the setup can bring the game's update
+- `game.txt`, `[update] from_maker = SHA256 ADDRESS`, one line for each `package`, in the same order: **"Get what is missing" then brings the update from Sony's own server too**, not only RPCS3 and the system software. Length and SHA-256 are checked; only that one server is allowed. How to find the addresses: `docs/INTERFACE.md`, `[update]`. Without the lines all is as before.
+- **README and guide:** do not promise that the update is downloaded unless the lines are there.
+- `tests/system/run.py` left out every file of the menus but the newest, `new_version_menu`: the tests did not link any more.
+
 ## 27 December 2026: Check for updates (standard 3.12), for every 1.0.0
 What a game has to do, about ten lines:
 - `game.txt`, `[game] page = OWNER/NAME`: the public page with the releases. Without it there is no row and no button.
@@ -29,6 +48,11 @@ Tests: `launcher/tests/new_version_test.cpp` (504 answers of the page), and for 
 - **`sound_stands`** (sound.h): the console's sound clock stands still, so a game that is frozen (photo mode) loses nothing of a sentence somebody speaks. The game must not wait for a sound while it stands.
 - **`TMX_PRESS=@FILE`** stays open: opened anew 60 times a second it cost 25 ms again and again while somebody wrote to it (a virus scanner looks at each opening). 340 "hitches" of a game were the test's own.
 - **`tools/read_report.py`**: the time limit of a test run is no crash.
+## 27 December 2026: HDR for a game with its scene in one place; a second user; the learned profile for the SPUs
+- **`gpu::scene_place`, `scene_pitch`** (gpu.h): a game that keeps its whole scene in one place of graphics memory and takes it to the screen with one draw names the place. While HDR or a colour is wanted the image behind it is made of floats; `light_over.frag` puts what is above white on top of what the game made of it. The normal picture stays the same. The list of states is made once more for floats (`pipes_in_floats`), else 80 pipelines came late on a first visit.
+- **`second_user`** (game.h, off): cellUserInfoSelectUser_ListType gives user 2, "Player 2", with saved games in home/00000002. Needed by a game whose second player signs in in the menu (co-op on one screen).
+- The setup compiles the programs of the SPUs with the game's profile too, if the profile has them (`{--profile-spus}`, prepare.txt).
+
 ## 27 December 2026, night: a vertex program longer than 512 instructions
 Test: `tests/gpu bare` (needs more than 20 of them; wrong before).
 - **The search for card programs without a head, and laying one down, stopped at 512 instructions; the chip has room for 544** (`kProgram`). One game's main program for the scenery has 515, so 1,289 of its 3,248 states were never made ahead, at no start: 300 to 480 late pipelines on each visit of a heavy place, 12 s of slow pictures on the Steam Deck. Nothing had said so.
@@ -48,6 +72,13 @@ Tests: `tests/gpu relay` (copies). Out of a second review: reports wait too.
 - `reader_now()` (rt.h): where the reader of the commands really is, for a game's own checks.
 - `replay`: `TMX_STRIPS=1`, `TMX_SHADOWS=1`: the settings of a game that asks for them; without them it stores pictures that the game never does. `TMX_TEST_PDB=1`: names for a profiler. **The best tool for the drawing thread's speed:** record a frame in a heavy place (`TMX_CAPTURE`), then `replay --loop 400`: a number to 2 % in 15 seconds, also on a busy PC.
 - **Look at your own measuring tools:** a screenshot takes 140 ms, so two of them made "the slowest hundredth" of every run; a folder's name in `TMX_SHELF` counts as off.
+## 27 December 2026, night: job managers of a game's own
+
+- **`line_written(address)`** (rt.h): a plain store that counts although it writes what is there already. A game that wakes its SPUs with one and the same word was heard once and never again: the SPU waited for a lost reservation, and only changed contents end one here. For the game's threads through a line of the patches (`instead`); the labels that the graphics chip writes call it by themselves. Test `spusameword`.
+- **Signals to SPU threads whose group has not started yet** are there when the program asks (they were cleared at the start). What nobody read goes when the group ends. Test `spuearly`.
+- **Search for SPU programs:** the packed header (jobs for 100, pieces for any place), and a policy module with a stack of its own. `anywhere` in index.json is followed by the SPU translator.
+- **No camera and no motion controller** (`no_camera.cpp`): cellCamera and libgem can be set up, and nobody is there. Test `nocamera`. The error numbers are from memory, but for one.
+- **`TMX_ARGS="-word value"`**: words for the program's own first function, for tests. Many programs still know the options of their makers (a level, a checkpoint, a fixed rate): look for texts that begin with `-`, and whether the reader is called or handed over at the start.
 
 ## 27 December 2026: a sight on the player's own hands, and keys for automatic runs
 

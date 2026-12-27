@@ -1,4 +1,4 @@
-Killzone HD - PC version 1.0.1
+Killzone HD - PC version 1.0.2
 ==============================
 
 The PlayStation 3 game Killzone HD (2012) as a PC program. It is made on your PC, once, from your own copy of the game.
@@ -8,7 +8,9 @@ With pictures, step by step: "Killzone HD - Guide.pdf" beside this file.
 
 What is in it
 - The whole campaign, Battlefields against bots, two players on one screen, trophies. Any resolution and picture rate,
-  21:9 and 32:9, field of view.
+  21:9 and 32:9, field of view for the world and for the weapon, HUD and crosshair in any size.
+- Film grain, motion blur and camera sway can be switched off.
+- Your saved game of RPCS3 comes along. That of the American edition should too, but nobody has tried a real one yet.
 - Keyboard and mouse, and controllers, with the right signs on the screen. Buttons and keys can be changed, also with the
   controller. Adaptive triggers of the DualSense: give Primary fire to R2. Haptics (Beta): tried with made-up ones only.
 - PC settings in the game's own menu, OPTIONS. HDR. Upscaling: FSR 3; DLSS, FSR 4 (Beta) and XeSS as downloads by

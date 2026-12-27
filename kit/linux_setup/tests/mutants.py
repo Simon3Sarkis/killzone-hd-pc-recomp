@@ -1,5 +1,5 @@
 """mutants.py LLVM      are the tests worth something? Known faults are put into copies of the engine, one each; chain_test.py has to say no to every one"""
-import shutil, subprocess, sys, tempfile
+import os, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 H = Path(__file__).resolve().parents[1]; LLVM = sys.argv[1]; T = Path(tempfile.mkdtemp(prefix='mutants_'))
@@ -10,6 +10,12 @@ M = [('files of the translators are forgotten', 'build.py', "        if made_old
 def one(i):
     what, f, a, b = M[i]; d = T / str(i); shutil.copytree(H / 'engine', d / 'engine'); shutil.copytree(H / 'tests', d / 'tests'); p = d / 'engine' / f; s = p.read_text('utf8')
     if s.count(a) != 1: return f'{what}: the place is not there ({s.count(a)})'
-    p.write_text(s.replace(a, b), 'utf8'); r = subprocess.run([sys.executable, '-B', str(d / 'tests/chain_test.py'), LLVM], capture_output=True, text=True, timeout=200); return None if r.returncode else f'{what}: not noticed'
-with ThreadPoolExecutor(5) as ex: bad = [x for x in ex.map(one, range(len(M))) if x]
+    p.write_text(s.replace(a, b), 'utf8'); (d / 'tmp').mkdir()
+    r = subprocess.run([sys.executable, '-B', str(d / 'tests/chain_test.py'), LLVM], capture_output=True, text=True, env=os.environ | dict(TMPDIR=str(d / 'tmp'), CHAIN_SECONDS='200'))
+    if r.returncode == 3: return f'{what}: ' + next((x for x in r.stdout.splitlines() if x.startswith('STOPPED')), 'stopped by the limit')
+    return None if r.returncode else f'{what}: not noticed'
+def one_and_clean(i):
+    try: return one(i)
+    finally: shutil.rmtree(T / str(i), ignore_errors=True)
+with ThreadPoolExecutor(5) as ex: bad = [x for x in ex.map(one_and_clean, range(len(M))) if x]
 shutil.rmtree(T); print(len(M), 'faults,', len(bad), 'not noticed', *('\n  ' + x for x in bad)); sys.exit(bool(bad))

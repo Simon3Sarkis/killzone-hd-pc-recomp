@@ -110,8 +110,8 @@ LIB(sceNpTrophyAbortHandle) { Lock l(lock); if (!started) return NOT_STARTED; if
 LIB(sceNpTrophyGetRequiredDiskSpace) {  // (context, handle, bytes*, options): what registering still has to install
     Lock l(lock); std::shared_ptr<Set> s; if (u64 r = find(A(0), A(1), &s, false)) return r; if (!A(2) || A64(3)) return BAD_ARGUMENT; std::vector<u8> d; st64(m + A(2), read_file(state_name(*s), d) == FileState::NOT_THERE ? s->size : 0); return OK;
 }
-LIB(sceNpTrophyRegisterContext) {  // (context, handle, status callback, the game's own, options): the callback reports the steps; less than 0 stops
-    u32 context = A(0), handle = A(1), f = A(2), user = A(3); std::shared_ptr<Set> s; bool had; { Lock l(lock); if (u64 r = find(context, handle, &s, false)) return r; if (!f || A64(4)) return BAD_ARGUMENT; FileState r = load_state(*s); if (r == FileState::HELD) return NO_SPACE; had = r == FileState::READ; }   // what cannot be read must not be replaced by an empty list
+LIB(sceNpTrophyRegisterContext) {  // (context, handle, status callback, the game's own, options: 0, or 1: the console shows a dialog if it fails): the callback reports the steps; less than 0 stops
+    u32 context = A(0), handle = A(1), f = A(2), user = A(3); std::shared_ptr<Set> s; bool had; { Lock l(lock); if (u64 r = find(context, handle, &s, false)) return r; if (!f || A64(4) > 1) return BAD_ARGUMENT; FileState r = load_state(*s); if (r == FileState::HELD) return NO_SPACE; had = r == FileState::READ; }   // what cannot be read must not be replaced by an empty list
     enum : u32 { NOT_INSTALLED = 1, INSTALLED = 3, SETUP = 5, PROGRESS = 6, FINISH = 7, COMPLETE = 8 };
     auto tell = [&](u32 step, u32 done, u32 all) -> u64 { if ((s32)guest_call(c, f, { context, step, done, all, user }) < 0) return STOPPED_BY_GAME; Lock l(lock); std::shared_ptr<Set> same; return find(context, handle, &same, false); };
     if (u64 r = tell(had ? INSTALLED : NOT_INSTALLED, 0, 0)) return r;

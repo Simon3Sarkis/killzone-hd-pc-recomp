@@ -121,7 +121,7 @@ static void spu_arrivals(Ppu& c) {
             mfc(c, 0x40, to, from, n); wait_tags(c, 1); u32 all = 0; u64 one = 0;       // the order in which programs are kept says nothing
             for (u32 k = 0; k < c.loaded_count; k++) { auto& l = c.loaded[k]; const SpuProgram& p = *l.program; if (&p == &program) continue; u64 y = ((&p == &second) + 2 * (&p == &large) ^ (u64)l.lo << 8 ^ (u64)l.hi << 28 ^ (u64)l.bias << 46) * 0x9E3779B97F4A7C15; one += (y ^ y >> 31) * 0xBF58476D1CE4E5B9;
                 for (u32 a = l.lo; a < l.hi; a += 4) { if (&p == &large && a >= 0x7F00 && a < 0x8100) continue; CHECK(ld32(ls + a) == ld32(g + p.guest + (a - l.bias - p.lo))); all++; } } words += all; best = std::max(best, all); h = (h ^ one) * 0x9E3779B97F4A7C15 ^ h >> 31; }
-        CHECK(best >= 0x100 && words > 60000 * 20); printf("  code known after 60,000 transfers: %.0f words on average, hash %016llX\n", words / 60000., (unsigned long long)h); CHECK(h == 0xD9C29967969B024Eull);
+        CHECK(best >= 0x100 && words > 60000 * 20); printf("  code known after 60,000 transfers: %.0f words on average, hash %016llX\n", words / 60000., (unsigned long long)h); CHECK(h == 0x5B4EE5FEC92B671Bull);      /* with room for 64 programs; with 16, as before 27 December 2026, it was D9C29967969B024E and 1624 words instead of 1875 */
     });
 }
 static void mailboxes(Ppu& c) {                                       // a message that comes just while the SPU falls asleep is not lost: nothing else would wake it
@@ -192,3 +192,52 @@ static void spu_lost(Ppu& c) {
         take(a); change(a); take(b); CHECK(told()); take(a); CHECK(!told()); change(a); take(a); CHECK(told()); take(a); CHECK(!told()); take(a); CHECK(put(b) == 1); CHECK(!told()); out(c, 1, 0); });
 }
 static Test all_[] = { { "spulost", spu_lost }, { "spuarrivals", spu_arrivals }, { "flags", event_flags }, { "spumoves", spu_moves }, { "spulines", spu_lines }, { "spuwake", spu_wake<CONDITIONAL> }, { "spuplain", spu_wake<ALONE> }, { "spulooked", spu_wake<LOOKED> }, { "spuevents", spu_events }, { "spugroups", spu_groups }, { "spucode", spu_code }, { "spuinterrupts", spu_interrupts }, { "spucomputes", spu_computes }, { "shortwaits", short_waits }, { "mailboxes", mailboxes }, { "spukeeps", spu_keeps }, { "places", places } };
+// signals that are sent before the group starts are there when its programs ask, one with the value 0 too; what nobody read is gone when the group starts again
+static void spu_early_signal(Ppu& c) {
+    std::vector<u32> id; u32 o = group(c, 2, &id), r = mem(16), round = 0; spu_body = [&](Spu& c, u8*, u32 me) { if (round) { CHECK(!count(c, 3) && !count(c, 4)); return; } CHECK(count(c, 3) == 1 && count(c, 4) == 1); if (count(c, 3)) CHECK(in(c, 3) == me); };
+    for (u32 i = 0; i < 2; i++) { CHECK(!S(184, id[i], 0, i)); CHECK(!S(184, id[i], 1, 77)); } for (; round < 2; round++) { CHECK(!S(173, o)); CHECK(!S(178, o, r, r + 4)); } CHECK(!S(171, o));
+    id.clear(); round = 1; o = group(c, 1, &id); CHECK(!S(173, o)); CHECK(!S(178, o, r, r + 4)); CHECK(!S(171, o));
+}
+static Test t_early("spuearly", spu_early_signal);
+// an SPU sleeps on a line, and somebody writes the word there that it has already: line_written says that it was written, and the SPU hears each one
+static void spu_same_word(Ppu& c) {
+    const u32 wake = mem(128), todo = mem(128), answer = mem(128), N = 400; st32(g + wake, 0xAAAAAAAA); u64 worst = 0; std::atomic<u32> slept{ 0 };
+    run_group(c, 1, [&](Spu& c, u8* ls, u32) { out(c, 1, 0x400); for (u32 done = 0; done < N;) { mfc(c, 0xD0, 0x4000, wake, 128); in(c, 27); mfc(c, 0x40, 0x4080, todo, 16); wait_tags(c, 1); if ((u32)ld32(ls + 0x4080) == done) { slept++; const u32 e = in(c, 0); CHECK(e == 0x400); out(c, 2, e); continue; } done++; st32(ls + 0x4090, done); mfc(c, 0x20, 0x4090, answer, 4); wait_tags(c, 1); } },
+        [&] { for (u32 i = 1; i <= N; i++) { if (i % 8 == 0) Sleep(2); const u64 t = micros(); st32(g + todo, i); st32(g + wake, 0xAAAAAAAA); line_written(wake); while (*(volatile u32*)(g + answer) != _byteswap_ulong(i)) { _mm_pause(); if (micros() - t > 3000000) { CHECK(!"the SPU has not heard the same word again"); st32(g + wake, i); st32(g + todo, N + 1); break; } } worst = std::max(worst, micros() - t); } });
+    printf("  the same word again to a waiting SPU: slept %u times, %llu us at worst\n", slept.load(), worst); CHECK(slept > 40); CHECK(worst < 60000);
+}
+static Test t_same("spusameword", spu_same_word);
+// the same with a report of the graphics chip into main memory: a game wakes the scheduler of its SPUs by one
+static void spu_report(Ppu& c) {
+    const u32 p = mem(16), h = mem(16), answer = mem(128), N = 60, AT = 0x00C00000, io = user_memory.take(0x100000, 0x100000), wake = io + 0x80000; std::atomic<u32> slept{ 0 }; if (!L(cellGcmGetControlRegister)) CHECK(!L(_cellGcmInitBody, p, 0x10000, 0x100000, user_memory.take(0x100000, 0x100000)));
+    CHECK(!L(cellGcmMapEaIoAddress, io, AT, 0x100000)); const u32 control = (u32)L(cellGcmGetControlRegister); u32 at = io; auto put = [&](u32 method, u32 x) { st32(g + at, 1 << 18 | method); st32(g + at + 4, x); at += 8; }; st32(g + answer, 0); st64(g + wake, 0); put(0x1A8, 0xFEED0001);
+    CHECK(!L(cellGcmIoOffsetToAddress, rd(control), h)); st32(g + rd(h), 0x20000000 | AT); _ReadWriteBarrier(); st32(g + control, at - io + AT);
+    run_group(c, 1, [&](Spu& c, u8* ls, u32) { out(c, 1, 0x400); u64 last = 0; for (u32 done = 0; done < N;) { mfc(c, 0xD0, 0x4000, wake, 128); in(c, 27); const u64 now = ld64(ls + 0x4000); if (now == last) { slept++; const u32 e = in(c, 0); CHECK(e == 0x400); out(c, 2, e); continue; } last = now; done = now == 1 ? N : done + 1; st32(ls + 0x4090, done); mfc(c, 0x20, 0x4090, answer, 4); wait_tags(c, 1); } },
+        [&] { for (u32 i = 1; i <= N; i++) { Sleep(2); const u64 t = micros(); put(0x1800, 1 << 24 | (AT + 0x80000)); _ReadWriteBarrier(); st32(g + control, at - io + AT); while (rd(answer) < i) { _mm_pause(); if (micros() - t > 2000000) { CHECK(!"the SPU has not heard the report"); st64(g + wake, 1); line_written(wake); return; } } } });
+    printf("  reports to a waiting SPU: slept %u times\n", slept.load()); CHECK(slept > 40);
+}
+static Test t_report("spureport", spu_report);
+// The scheduler's flag: a report clears the word behind its time, whoever finds 0 there sets it back and works. Two reports close behind each other while an SPU is just taking the first: the second one writes a 0 where a 0 still is, and must not be
+// taken for nothing: somebody has to have taken the flag with the time of the second one, or a later one
+static void spu_report_kept(Ppu& c) {
+    const u32 p = mem(16), h = mem(16), stopped = mem(128), taken = mem(128 * 4), N = 20000, AT = 0x00D00000, io = user_memory.take(0x200000, 0x100000), line = io + 0x180000, flag = line + 0x60; std::atomic<u32> took{ 0 }; if (!L(cellGcmGetControlRegister)) CHECK(!L(_cellGcmInitBody, p, 0x10000, 0x100000, user_memory.take(0x100000, 0x100000)));
+    CHECK(!L(cellGcmMapEaIoAddress, io, AT, 0x200000)); const u32 control = (u32)L(cellGcmGetControlRegister); u32 at = io, lost = 0; auto put = [&](u32 method, u32 x) { st32(g + at, 1 << 18 | method); st32(g + at + 4, x); at += 8; }; st32(g + stopped, 0); memset(g + taken, 0, 512); memset(g + line, 0, 128); st32(g + flag + 12, ~0u); put(0x1A8, 0xFEED0001);
+    CHECK(!L(cellGcmIoOffsetToAddress, rd(control), h)); st32(g + rd(h), 0x20000000 | AT); _ReadWriteBarrier(); st32(g + control, at - io + AT);
+    run_group(c, 4, [&](Spu& c, u8* ls, u32 me) { while (!rd(stopped)) { mfc(c, 0xD0, 0x4000, line, 128); in(c, 27); if (ld32(ls + 0x406C)) continue; const u64 time = ld64(ls + 0x4060); st32(ls + 0x406C, ~0u); mfc(c, 0xB4, 0x4000, line, 128); if (!in(c, 27)) { took++; st64(ls + 0x4100, time); mfc(c, 0x20, 0x4100, taken + 128 * me, 8); wait_tags(c, 1); } } },
+        [&] { for (u32 i = 0; i < N; i++) { put(0x1800, 1 << 24 | (AT + 0x180060)); put(0x1800, 1 << 24 | (AT + 0x180060)); const u32 to = at - io + AT; _ReadWriteBarrier(); st32(g + control, to); u64 t = micros(); while (rd(control + 4) != to && micros() - t < 1000000) _mm_pause(); const u64 last = ld64(g + flag); t = micros(); bool there = false; while (!there && micros() - t < 5000) for (u32 k = 0; k < 4; k++) there |= ld64(g + taken + 128 * k) >= last; if (!there) { lost++; st32(g + flag + 12, 0); Sleep(1); } } st32(g + stopped, 1); });
+    printf("  %u pairs of reports, the flag was taken %u times; %u signals lost\n", N, took.load(), lost); CHECK(took > N / 2); CHECK(!lost);
+}
+static Test t_kept("spureportkept", spu_report_kept);
+// A piece of 16 KB of the graphics commands that an SPU writes in one transfer: a jump to itself (the gate) at its beginning holds the chip there, and the transfer writes over the gate too. Whoever sees the gate open must find the new commands behind
+// it, at the end of the piece too: the first new command jumps there. Old words: a label BAD. New ones: the label GOOD counts up
+static void spu_gate(Ppu& c) {
+    const u32 p = mem(16), h = mem(16), wish = mem(128), N = 20000, AT = 0x04000000, SIZE = 0x4000, PLACES = 32, io = user_memory.take(0x100000, 0x100000), GOOD = 90 * 16, BAD = 91 * 16; if (!L(cellGcmGetControlRegister)) CHECK(!L(_cellGcmInitBody, p, 0x10000, 0x100000, user_memory.take(0x100000, 0x100000)));
+    CHECK(!L(cellGcmMapEaIoAddress, io, AT, 0x100000)); const u32 control = (u32)L(cellGcmGetControlRegister), labels = (u32)L(cellGcmGetLabelAddress, 0), END = SIZE - 32; st32(g + labels + GOOD, 0); st32(g + labels + BAD, 0); st32(g + wish, 0);
+    auto jump = [&](u32 k, u32 at) { return 0x20000000 | (AT + k % PLACES * SIZE + at); }; auto fill = [&](u8* to, u32 k, u32 label, u32 x) { st32(to + END, 1 << 18 | 0x1D6C); st32(to + END + 4, label); st32(to + END + 8, 1 << 18 | 0x1D74); st32(to + END + 12, x); st32(to + END + 16, jump(k + 1, 0)); };
+    auto old = [&](u32 k) { u8* a = g + io + k * SIZE; fill(a, k, BAD, 1); _ReadWriteBarrier(); st32(a, jump(k, 0)); }; for (u32 k = 0; k < PLACES; k++) old(k);
+    CHECK(!L(cellGcmIoOffsetToAddress, rd(control), h)); st32(g + rd(h), 0x20000000 | AT); _ReadWriteBarrier(); st32(g + control, AT + 0xFFFFC); u32 came = 0;
+    run_group(c, 1, [&](Spu& c, u8* ls, u32) { memset(ls + 0x8000, 0, SIZE); for (u32 i = 1; i <= N;) { mfc(c, 0x40, 0x4080, wish, 16); wait_tags(c, 1); if ((u32)ld32(ls + 0x4080) < i) continue; const u32 k = (i - 1) % PLACES; fill(ls + 0x8000, k, GOOD, i); st32(ls + 0x8000, jump(k, END)); mfc(c, 0x20, 0x8000, io + k * SIZE, SIZE); wait_tags(c, 1); i++; } },
+        [&] { for (u32 i = 1; i <= N; i++) { st32(g + wish, i); const u64 t = micros(); while (rd(labels + GOOD) != i && micros() - t < 200000) _mm_pause(); if (rd(labels + GOOD) != i) break; came = i; if (rd(labels + BAD)) break; if (i > 2) old((i - 3) % PLACES); } st32(g + wish, N); });
+    printf("  %u of %u pieces came right; old commands behind an open gate were %s\n", came, N, rd(labels + BAD) ? "READ" : "never read"); CHECK(!rd(labels + BAD)); CHECK(came == N);
+}
+static Test t_gate("spugate", spu_gate);

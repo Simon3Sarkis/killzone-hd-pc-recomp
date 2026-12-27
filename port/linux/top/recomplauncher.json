@@ -156,6 +156,9 @@
       "id": "Graphics"
     },
     {
+      "id": "Effects"
+    },
+    {
       "id": "Colour"
     },
     {
@@ -310,13 +313,13 @@
       "group": "Display",
       "choices": [
         {
-          "label": "80%",
+          "label": "80% (74°)",
           "set": {
             "picture/fov": "0.8"
           }
         },
         {
-          "label": "90%",
+          "label": "90% (81°)",
           "set": {
             "picture/fov": "0.9"
           }
@@ -328,26 +331,103 @@
           }
         },
         {
-          "label": "110%",
+          "label": "110% (93°)",
           "set": {
             "picture/fov": "1.1"
           }
         },
         {
-          "label": "120%",
+          "label": "120% (98°)",
           "set": {
             "picture/fov": "1.2"
           }
         },
         {
-          "label": "130%",
+          "label": "130% (102°)",
           "set": {
             "picture/fov": "1.3"
+          }
+        },
+        {
+          "label": "140% (106°)",
+          "set": {
+            "picture/fov": "1.4"
+          }
+        },
+        {
+          "label": "150% (110°)",
+          "set": {
+            "picture/fov": "1.5"
           }
         }
       ],
       "defaults": {
         "picture/fov": "1"
+      }
+    },
+    {
+      "id": "fov_weapon",
+      "label": "Weapon field of view",
+      "help": "How large your weapon and hands look. They can follow the field of view, or have their own.",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Like the field of view",
+          "set": {
+            "picture/fov_weapon": "auto"
+          }
+        },
+        {
+          "label": "80%",
+          "set": {
+            "picture/fov_weapon": "0.8"
+          }
+        },
+        {
+          "label": "90%",
+          "set": {
+            "picture/fov_weapon": "0.9"
+          }
+        },
+        {
+          "label": "100% (original)",
+          "set": {
+            "picture/fov_weapon": "1"
+          }
+        },
+        {
+          "label": "110%",
+          "set": {
+            "picture/fov_weapon": "1.1"
+          }
+        },
+        {
+          "label": "120%",
+          "set": {
+            "picture/fov_weapon": "1.2"
+          }
+        },
+        {
+          "label": "130%",
+          "set": {
+            "picture/fov_weapon": "1.3"
+          }
+        },
+        {
+          "label": "140%",
+          "set": {
+            "picture/fov_weapon": "1.4"
+          }
+        },
+        {
+          "label": "150%",
+          "set": {
+            "picture/fov_weapon": "1.5"
+          }
+        }
+      ],
+      "defaults": {
+        "picture/fov_weapon": "auto"
       }
     },
     {
@@ -371,6 +451,136 @@
       ],
       "defaults": {
         "picture/hud": "edges"
+      }
+    },
+    {
+      "id": "hud_size",
+      "label": "HUD size",
+      "help": "Health, ammunition and grenades. For one player.",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "50%",
+          "set": {
+            "picture/hud_size": "0.5"
+          }
+        },
+        {
+          "label": "60%",
+          "set": {
+            "picture/hud_size": "0.6"
+          }
+        },
+        {
+          "label": "70%",
+          "set": {
+            "picture/hud_size": "0.7"
+          }
+        },
+        {
+          "label": "80%",
+          "set": {
+            "picture/hud_size": "0.8"
+          }
+        },
+        {
+          "label": "90%",
+          "set": {
+            "picture/hud_size": "0.9"
+          }
+        },
+        {
+          "label": "100% (original)",
+          "set": {
+            "picture/hud_size": "1"
+          }
+        },
+        {
+          "label": "110%",
+          "set": {
+            "picture/hud_size": "1.1"
+          }
+        },
+        {
+          "label": "120%",
+          "set": {
+            "picture/hud_size": "1.2"
+          }
+        },
+        {
+          "label": "130%",
+          "set": {
+            "picture/hud_size": "1.3"
+          }
+        },
+        {
+          "label": "140%",
+          "set": {
+            "picture/hud_size": "1.4"
+          }
+        },
+        {
+          "label": "150%",
+          "set": {
+            "picture/hud_size": "1.5"
+          }
+        }
+      ],
+      "defaults": {
+        "picture/hud_size": "1"
+      }
+    },
+    {
+      "id": "crosshair_size",
+      "label": "Crosshair size",
+      "help": "The circle in the middle of the picture. For one player.",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "25%",
+          "set": {
+            "picture/crosshair_size": "0.25"
+          }
+        },
+        {
+          "label": "50%",
+          "set": {
+            "picture/crosshair_size": "0.5"
+          }
+        },
+        {
+          "label": "75%",
+          "set": {
+            "picture/crosshair_size": "0.75"
+          }
+        },
+        {
+          "label": "100% (original)",
+          "set": {
+            "picture/crosshair_size": "1"
+          }
+        },
+        {
+          "label": "125%",
+          "set": {
+            "picture/crosshair_size": "1.25"
+          }
+        },
+        {
+          "label": "150%",
+          "set": {
+            "picture/crosshair_size": "1.5"
+          }
+        },
+        {
+          "label": "200%",
+          "set": {
+            "picture/crosshair_size": "2"
+          }
+        }
+      ],
+      "defaults": {
+        "picture/crosshair_size": "1"
       }
     },
     {
@@ -569,6 +779,75 @@
       ],
       "defaults": {
         "picture/scale": "1"
+      }
+    },
+    {
+      "id": "motion_blur",
+      "label": "Motion blur",
+      "help": "",
+      "group": "Effects",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "picture/motion_blur": "0"
+          }
+        },
+        {
+          "label": "On (original)",
+          "set": {
+            "picture/motion_blur": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "picture/motion_blur": "1"
+      }
+    },
+    {
+      "id": "grain",
+      "label": "Film grain",
+      "help": "",
+      "group": "Effects",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "picture/grain": "0"
+          }
+        },
+        {
+          "label": "On (original)",
+          "set": {
+            "picture/grain": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "picture/grain": "1"
+      }
+    },
+    {
+      "id": "camera_sway",
+      "label": "Camera sway",
+      "help": "The view rocks a little while you walk and sprint.",
+      "group": "Effects",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "picture/camera_sway": "0"
+          }
+        },
+        {
+          "label": "On (original)",
+          "set": {
+            "picture/camera_sway": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "picture/camera_sway": "1"
       }
     },
     {

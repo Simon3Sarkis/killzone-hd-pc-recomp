@@ -11,7 +11,7 @@
 #include <string>
 #include <tuple>
 #include <vector>
-namespace tmx::rt { namespace mlaa {
+namespace tmx::rt { namespace comfort { bool blur(); } namespace mlaa {
 static Fn *start_was, *take_was, *scene_was, *paint_was; static bool on_card = true, effect, effect_before, by_card;      // effect: the two small pictures say something. by_card: only what the card can do too, a strength as seen
 static u32 word(u8* m, u32 at) { return (u32)ld32(m + at); }
 static void mark(Ppu& c, u8* m, u32 value) {                          // two words among the graphics commands, as the game's own library writes them: 5EE4A0 its table, there the list: +14 begin, +18 end, +1C where it goes on, +20 who makes room
@@ -22,7 +22,7 @@ static struct Place { u32 at, pitch, w, h, least, share, way; } places[16];     
 static u32 ask(Ppu& c, u8* m, u32 object, u32 way, u32 site) { c.r[3] = object; c.r[4] = 0; call(c, m, site, word(m, word(m, word(m, object) + way)) & ~3u); return (u32)c.r[3]; }
 static u32 views, views_before;                                       // how often the two were painted for this picture and for the last one: with two players once for each half
 static void paint(Ppu& c, u8* m) {
-    static const bool never = getenv("TMX_BLUR") && !strcmp(getenv("TMX_BLUR"), "spu"); const float strength = (float)c.f[1]; const u32 light = (u32)c.r[6] & 0xFF; const bool now = strength != 0 || light;
+    static const bool never = getenv("TMX_BLUR") && !strcmp(getenv("TMX_BLUR"), "spu"); if (!comfort::blur()) c.f[1] = 0; const float strength = (float)c.f[1]; const u32 light = (u32)c.r[6] & 0xFF; const bool now = strength != 0 || light;
     if (!views++) { effect = false; by_card = !never; } effect |= now; if (now) by_card &= !light && strength <= 0.1001f;
     static bool was; static u32 n; if (now != was) { was = now; if (n++ < 40) log("edges: movement and blur %s (strength %g, light %u)", now ? "on" : "off", strength, light); if (const char* e = now ? getenv("TMX_BLUR_SHOTS") : nullptr) shots_wanted = (u32)atoi(e); }
     if (on_card && !now && views_before < 2) return; c.pad0 = 1; paint_was(c, m);      // the blur is a fixed pattern towards the edges, no way from picture to picture: measured the same at 30 and 120

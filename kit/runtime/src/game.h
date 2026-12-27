@@ -8,7 +8,7 @@
 #include <vector>
 #include "game_file.h"
 namespace tmx { struct SpuProgram; namespace input { struct Feels; struct Happens; } }
-namespace tmx::rt::gpu { struct Blit; struct State; struct Flat { float part = 1, from = 0; bool alone = false; float right = -1; }; }      // Flat: the part of the picture's width that a draw takes, and where it begins (0..1). alone: it is the whole picture, what is beside it becomes black. right: 0 or more: only the left half of the draw goes to `from`, and its right half (what lies right of the middle of the picture) goes here: for a line of signs that a game draws in one piece
+namespace tmx::rt::gpu { struct Blit; struct State; struct Flat { float part = 1, from = 0; bool alone = false; float right = -1, tall = 1, top = 0; bool plain() const { return part == 1 && !from && tall == 1 && !top && right <= -1; } }; }      // Flat: the part of the picture's width that a draw takes, and where it begins (0..1). alone: it is the whole picture, what is beside it becomes black. right: more than -1: only the left half of the draw goes to `from`, and its right half (what lies right of the middle of the picture) goes here: for a line of signs that a game draws in one piece. tall, top: the same for the height, 0 is the upper edge: signs of another size
 namespace tmx::rt {
 struct Damage { const char* file; u64 at; u8 wrong[16], right[16]; };      // 16 bytes that are damaged in some copies of the disc, and what they have to be (files.cpp)
 u32 commands_read();                                                  // gcm.cpp: the address of the graphics command that the drawing thread is at, 0 if there is none
@@ -50,6 +50,7 @@ struct GameFunctions {
     bool (*in_play)() = nullptr; bool (*paused)() = nullptr;          // pause_self.cpp, only together: one player of this PC is in the middle of the game, and its clock runs; the game's own pause is on
 };
 inline constinit GameFunctions game;
+inline constinit bool second_user = false;          // saves.cpp: a second player on this PC signs in with a user of the console of their own (cellUserInfoSelectUser_ListType): number 2, "Player 2", saved games in home/00000002. Else there is only user 1
 inline constinit bool mixes_surround = false;       // outputs.cpp: the game mixes 5.1 or 7.1 itself (measured: LESSONS.md, "Surround sound"), so it is told how many speakers this PC has. Else it hears "2"
 inline constinit bool time_from_start = false;      // threads.cpp: the console's time base begins with the program (at 60 s), not with this PC. For a game that keeps its time as a float: after days it goes on in steps of 1/32 s, longer than a picture
 std::string what_the_game_brings(u32 taken_over);                       // brings.cpp: one line for the start of the log, so that a list or a function that got lost is seen. taken_over: functions of the table that the game has replaced

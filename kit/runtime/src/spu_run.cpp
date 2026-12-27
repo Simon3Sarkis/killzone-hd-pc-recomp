@@ -6,11 +6,13 @@
 #include <cstdlib>
 #include <vector>
 namespace tmx {
+std::atomic<unsigned long long> spu_dropped;
 void spu_load(Spu& c, const SpuProgram* p, u32 at, u32 from, u32 to) {
     u32 bias = p->relocatable ? at : 0, lo = p->lo + bias, hi = p->hi + bias; lo = lo > from ? lo : from; hi = hi < to ? hi : to; if (lo >= hi) return;
     if (bias & 15) spu_bad(c, lo, "a program loaded at an address that is not a multiple of 16");      // the translated code counts on it
     for (u32 k = c.loaded_count; k--;) if (auto& l = c.loaded[k]; l.program != p || l.bias != bias) spu_overwritten(c, k, lo, hi); else if (l.lo <= hi && l.hi >= lo) { lo = lo < l.lo ? lo : l.lo; hi = hi > l.hi ? hi : l.hi; l = c.loaded[--c.loaded_count]; }      // a part of the same program that joins on
-    if (c.loaded_count == 16) { u32 old = 0; for (u32 k = 1; k < 16; k++) if (c.loaded[k].used < c.loaded[old].used) old = k; spu_overwritten(c, old, 0, 0x40000); }   // the one not used for longest; interpreted if anybody wants it
+    constexpr u32 ROOM = sizeof c.loaded / sizeof c.loaded[0]; if (c.loaded_count == ROOM) { u32 old = 0; for (u32 k = 1; k < ROOM; k++) if (c.loaded[k].used < c.loaded[old].used) old = k; spu_dropped++; spu_overwritten(c, old, 0, 0x40000); }      // 16 were too few for a game whose jobs load some twenty small pieces each: its job manager, loaded once and never again, was always the oldest and ran interpreted. spu_dropped is said at the end of the log
+   // the one not used for longest; interpreted if anybody wants it
     c.loaded[c.loaded_count++] = { p, bias, lo, hi, ++c.clock };
 }
 // The console jumps to addresses, translated code returns to callers. When the code of a caller is gone its return address means nothing any more:

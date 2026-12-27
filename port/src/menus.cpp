@@ -2,6 +2,9 @@
 // Ours asks for something of the PC by dostring("PC word"): 7043C (lua_dobuffer: state, text, length, name) is looked at for that.
 #include "game.h"
 #include "input.h"
+#if defined TMX_SPLIT && !defined __linux__
+#include "../parts/setup/menu_extras.h"
+#endif
 #include "menu_book.h"
 #include "upscale_menu.h"
 #include "trophies_page.h"
@@ -52,7 +55,7 @@ end
 -- PC SETTINGS: a menu of the game (its functions are found by their names). "PC page ..." has the program write PC_V, what is to be seen; PC_NEW: it is another view
 if PC_T then
   PC_SHOW = function()
-    PC_NEW = nil local v = PC_V if v == nil then return end
+    PC_NEW = nil local v = PC_V if v == nil then return end gMenu:SetTextFormat(gTypefaces.ItemList, LEFT, TOP)      -- a line takes the format of the moment, and the game forgets it when a page closes: opened a second time the lines had no letters, and the game stopped (issue 4)
     gHeaderFooter:SetTitleCentered(v.title, "") gHeaderFooter:SetControlsText(v.foot)
     PC_LIST:Clear() PC_LIST:SetColumn(0, 0, LEFT, "", "") PC_LIST:SetColumn(1, 175, LEFT, "", "")      -- Clear forgets them
     for i = 1, v.n do PC_LIST:SetAlignedTextItem(i - 1, 0, v[i][1], 0) PC_LIST:SetAlignedTextItem(i - 1, 1, v[i][2], 0) if v[i][3] then PC_LIST:SetItemEnabled(i - 1, FALSE) end end
@@ -132,7 +135,11 @@ void book_start() {
     };
     static bool pads; static u32 held; o.capture = [](bool x) { if (!x) pads_let_go();      /* the press that was the answer is none for the menu */ pads = false; held = ~0u; input::capture(x); }; o.capture_pad = [](bool x) { pads = x; input::capture(x); };
     o.captured = [] { int k = input::captured(); if (pads) { if (k && k < input::PAD_CODE && k != VK_ESCAPE) { input::capture(true); return 0; } return k; } if (k >= input::PAD_CODE) { input::capture(true); return 0; } const u32 now = pads_held() & (1u << PAD_CIRCLE | 1u << PAD_START), first = held == ~0u ? 0 : now & ~held; held = now; if (k || !first) return k; pads_let_go(); return menus::CANCELLED; };
-    o.quit = [] { pc::quit(); }; o.restart = [] { pc::restart(); }; o.text_lines = 2; menus::upscale_into(o); menus::trophies_into(o); menus::updates_into(o);
+    o.quit = [] { pc::quit(); }; o.restart = [] { pc::restart(); }; o.text_lines = 2;
+#if defined TMX_SPLIT && !defined __linux__
+    menus::extras_into(o, getenv("TMX_USER") ? getenv("TMX_USER") : "user", true);      // saved games out of RPCS3 and SAVE A REPORT: only the packed program has them. Before the others, which add to it
+#endif
+    menus::upscale_into(o); menus::trophies_into(o); menus::updates_into(o);
     static auto top = o.more_on_top; o.more_on_top = [] { std::vector<menus::MoreLine> all; if (top) all = top();      /* the trophies */ if (!in_pause) return all; const std::string w = photo_why_not(); all.insert(all.begin(), { "photo:go", "PHOTO MODE", "", !w.empty(), w.empty() ? menus::tr("The game stands still. Fly anywhere with the camera, change colours and sharpness, and take pictures. In play the key F3 opens it.") : menus::tr(w) }); return all; };
     static auto ok = o.more_ok; o.more_ok = [](const std::string& id) { if (id != "photo:go") return ok ? ok(id) : std::string(); photo_from_menu(); photo_goes = true; return std::string(); }; static menus::Book b(std::move(o)); book = &b;      // the reasons for grey rows, and "Upscaling downloads": the maker's licence first, then its files from its own page
 }

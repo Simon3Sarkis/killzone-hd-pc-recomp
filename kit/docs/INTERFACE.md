@@ -119,6 +119,7 @@ Without this section the runtime reads the disc's `PARAM.SFO` and tells the game
 | `version` | 1 | the one that the port needs |
 | `must_have` | any | length and path of a file that the installed update has |
 | `package` | any | version, length and SHA-1 of a package of the update, oldest first |
+| `from_maker` | 0, or as many as `package` | SHA-256 and address of the same package on Sony's server (`http://b0.ww.np.dl.playstation.net/...pkg`; the list of a game: `https://a0.ww.np.dl.playstation.net/tpl/np/TITLE_ID/TITLE_ID-ver.xml`). With it "Get what is missing" brings the update too, checked by length and sum |
 
 #### [disc], once
 
@@ -141,6 +142,7 @@ Without this section the runtime reads the disc's `PARAM.SFO` and tells the game
 | `sizes` | 0..1 | list, made by `tools/spu/sizes.py`: how large the numbers are. For speed only |
 | `natives` | 0..1 | list of SPU loops that the game does natively |
 | `repairs` | 0..1 | list of mistakes of the game in its SPU programs |
+| `policies_apart` | 0..1 | `yes`: a policy module that begins right behind another one, without a pointer to it, is a program of its own (it is loaded to the same place, A00). For every new game. Games that were translated before keep their list of programs |
 | `not_in_picture` | 0..1 | numbers (two digits) of SPU programs that run beside the pictures, for `tools/scan/frame.py` |
 
 #### [threads]

@@ -41,4 +41,7 @@
     ('spu_threads', 'fopen(path, "wb"); if (!o) return false;', 'fopen(path, "ab"); if (!o) return false;', 'spukeeps'),
     ('spu_threads', 'fopen(path, "wb"); if (!o) return false;', 'fopen(path, "wb"); if (!o) return true;', 'spukeeps'),
     ('spu_threads', 'if (!ok && mine) t.latched |= EV_LOST;', 'if (false) t.latched |= EV_LOST;', 'spulost'), ('spu_threads', 'if (!ok && mine) t.latched |= EV_LOST;', 'if (!ok) t.latched |= EV_LOST;', 'spulost'), ('spu_threads', 'if (was && !(t.latched & EV_LOST) && !(at_line ? as_it_was : !line_lost(t)))', 'if (was && !(t.latched & EV_LOST) && at_line && !as_it_was)', 'spulost'), ('spu_threads', '!(at_line ? as_it_was : !line_lost(t))', '!at_line && line_lost(t)', 'spulost'),
-]
+    ('spu_threads', '{ Shared s(t); t.in.clear(); t.out_full = false; }', '{ Shared s(t); t.in.clear(); t.out_full = false; t.sig_full[0] = false; }', 'spuearly'), ('spu_threads', 'for (SpuThread* x : o.t) if (x) no_signals(*x); ', '', 'spuearly'),
+    ('spu_threads', 'InterlockedExchange(line, (LONG)(v + 2)); if (line_sleepers.load(std::memory_order_relaxed)) line_changed(ea & ~127u, 128);', 'InterlockedExchange(line, (LONG)v); if (line_sleepers.load(std::memory_order_relaxed)) line_changed(ea & ~127u, 128);', 'spusameword'),
+    ('gcm', 'line_put16(a, b);', 'memcpy(g + a + 8, b + 8, 8); _ReadWriteBarrier(); memcpy(g + a, b, 8);', 'spureportkept'),
+    ('spu_threads', 'if (!(n >= 16 && !(ea & 15) && put_behind_gate(t.ls + lsa, ea, n))) copy(there, t.ls + lsa, n);', 'copy(there, t.ls + lsa, n);', 'spugate')]

@@ -44,21 +44,21 @@ int main() {
     for (u32 a = 0x6000; a < 0x6010; a += 4) *(u32*)(ls + a) = _byteswap_ulong(0x40200000); *(u32*)(ls + 0x600C) = _byteswap_ulong(0x35000000 | 90 << 7);   // nop, nop, nop, bi $90
     spu_load(c, &pc_, 0); replaces = true; run("a return address that is gone", 0x6000, 5, 5); check("  the old program did not go on", !resumed && !replaces);
     spu_load(c, &pe, 0); spu_load(c, &pf, 0); run("a million calls that never return", 0x5000, 1000000, 7); check("  few of them at a time", deepest == 64);
-    // Interrupts: the wait loop of the game's sound program, translated and then interpreted (2BE0 to 2CB0). At address 0 stands bi $90, the end of the run
-    std::vector<u8> image(0x3180); FILE* f = fopen("exe/game/spu/41_policy_ED6280.bin", "rb"); if (!f || fread(image.data(), 1, 0x2E00, f) < 0x2C00) { printf("the game's program is not there\n"); return 2; } fclose(f);
-    const SpuProgram* policy = nullptr; for (u32 k = 0; k < kSpuProgramCount; k++) if (!strcmp(kSpuList[k]->name, "41_policy_ED6280")) policy = kSpuList[k]; if (!policy) return 2;
+    spu_load(c, &pa, 0); auto at = [&](const SpuProgram& p) { u32 i = 0; while (i < c.loaded_count && c.loaded[i].program != &p) i++; return i; };
+    spu_overwritten(c, at(pa), 0x4018, 0x5000); check("the end overwritten", left(pa, 0x4000, 0x4018)); spu_overwritten(c, at(pa), 0x3000, 0x4008); check("the beginning overwritten", left(pa, 0x4008, 0x4018));
+    spu_overwritten(c, at(pa), 0x4018, 0x4100); check("next to it", left(pa, 0x4008, 0x4018)); spu_overwritten(c, at(pa), 0x4000, 0x5000); check("all of it overwritten", left(pa, 0, 0));
+    constexpr u32 ROOM = sizeof c.loaded / sizeof c.loaded[0]; static SpuProgram many[ROOM + 1]; c.loaded_count = 0; for (u32 i = 0; i <= ROOM; i++) { many[i] = pa; many[i].lo = 0x10000 + i * 0x800; many[i].hi = many[i].lo + 0x20; if (i == ROOM) c.loaded[at(many[0])].used = ++c.clock; spu_load(c, &many[i], 0); } check("one too many takes the oldest one's place", c.loaded_count == ROOM && at(many[1]) == ROOM && at(many[0]) < ROOM && at(many[ROOM]) < ROOM); check("  there is room for a manager and 40 pieces", ROOM > 40);
+    // Repairs of the game's mistakes in the image in memory: at its place in the game's memory, one word each, and never over something else
+    static const SpuRepair fix[] = { { 0x1430, 0x40800085, 0x40800005 }, { 0x10, 0x12345678, 0x9ABCDEF0 } }; SpuProgram r = pa; r.guest = 0x2000; r.bytes = 0x2000; r.repair_count = 2; r.repairs = fix; std::vector<u8> memory(0x5000, 0xEE), was = memory; u32 there = 0;
+    auto word = [&](u32 a, u32 x) { *(u32*)&memory[a] = _byteswap_ulong(x); }; word(0x3430, 0x40800085); word(0x2010, 0x11111111); was = memory; check("a repair", spu_repair(r, 0, memory.data(), there) == 1 && *(u32*)&memory[0x3430] == _byteswap_ulong(0x40800005));
+    *(u32*)&was[0x3430] = _byteswap_ulong(0x40800005); check("  only its word", memory == was); check("  done once", spu_repair(r, 0, memory.data(), there) == 0 && memory == was); check("  something else there", spu_repair(r, 1, memory.data(), there) == -1 && there == 0x11111111 && memory == was);
+    // Last, for it needs a program of the first game. Interrupts: the wait loop of the game's sound program, translated and then interpreted (2BE0 to 2CB0). At address 0 stands bi $90, the end of the run
+    std::vector<u8> image(0x3180); FILE* f = fopen("exe/game/spu/41_policy_ED6280.bin", "rb"); if (!f || fread(image.data(), 1, 0x2E00, f) < 0x2C00) { printf("the interrupts were not tried: they need the first game's sound program (41_policy_ED6280)\n"); return bad; } fclose(f);
+    const SpuProgram* policy = nullptr; for (u32 k = 0; k < kSpuProgramCount; k++) if (!strcmp(kSpuList[k]->name, "41_policy_ED6280")) policy = kSpuList[k]; if (!policy) return bad + 100;
     for (int how = 0; how < 2; how++) for (int n = 1; n < 40; n += 19) {
         memset(ls, 0, 0x4000); memcpy(ls + 0xA00, image.data(), 0x2E00); *(u32*)ls = _byteswap_ulong(0x35000000 | 90 << 7); *(u32*)(ls + 0x12A0) = _byteswap_ulong(1); memset(ls + 0x12F0, 255, 16);
         c.loaded_count = 0; if (!how) spu_load(c, policy, 0); c.r[90] = spu::word0(0x3FF00); c.srr0 = 0; c.int_enabled = false; due = n; run(how ? "an interrupt, interpreted" : "an interrupt, translated", 0x2BE0, 6, 6);
         check("  comes in the loop", !due && !c.int_enabled && c.srr0 >= 0x2BE0 && c.srr0 <= 0x2CB4 && (how || c.srr0 == 0x2CB0));
     }
-    spu_load(c, &pa, 0); auto at = [&](const SpuProgram& p) { u32 i = 0; while (i < c.loaded_count && c.loaded[i].program != &p) i++; return i; };
-    spu_overwritten(c, at(pa), 0x4018, 0x5000); check("the end overwritten", left(pa, 0x4000, 0x4018)); spu_overwritten(c, at(pa), 0x3000, 0x4008); check("the beginning overwritten", left(pa, 0x4008, 0x4018));
-    spu_overwritten(c, at(pa), 0x4018, 0x4100); check("next to it", left(pa, 0x4008, 0x4018)); spu_overwritten(c, at(pa), 0x4000, 0x5000); check("all of it overwritten", left(pa, 0, 0));
-    static SpuProgram many[17]; c.loaded_count = 0; for (u32 i = 0; i < 17; i++) { many[i] = pa; many[i].lo = 0x10000 + i * 0x1000; many[i].hi = many[i].lo + 0x20; if (i == 16) c.loaded[at(many[0])].used = ++c.clock; spu_load(c, &many[i], 0); } check("a 17th takes the oldest one's place", c.loaded_count == 16 && at(many[1]) == 16 && at(many[0]) < 16 && at(many[16]) < 16);
-    // Repairs of the game's mistakes in the image in memory: at its place in the game's memory, one word each, and never over something else
-    static const SpuRepair fix[] = { { 0x1430, 0x40800085, 0x40800005 }, { 0x10, 0x12345678, 0x9ABCDEF0 } }; SpuProgram r = pa; r.guest = 0x2000; r.bytes = 0x2000; r.repair_count = 2; r.repairs = fix; std::vector<u8> memory(0x5000, 0xEE), was = memory; u32 there = 0;
-    auto word = [&](u32 a, u32 x) { *(u32*)&memory[a] = _byteswap_ulong(x); }; word(0x3430, 0x40800085); word(0x2010, 0x11111111); was = memory; check("a repair", spu_repair(r, 0, memory.data(), there) == 1 && *(u32*)&memory[0x3430] == _byteswap_ulong(0x40800005));
-    *(u32*)&was[0x3430] = _byteswap_ulong(0x40800005); check("  only its word", memory == was); check("  done once", spu_repair(r, 0, memory.data(), there) == 0 && memory == was); check("  something else there", spu_repair(r, 1, memory.data(), there) == -1 && there == 0x11111111 && memory == was);
     return bad;
 }
