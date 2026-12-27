@@ -1,0 +1,64 @@
+; Killzone HD (2012), European disc BCES01743, no update known: what the kit has to know about this game. The names are explained in the kit's docs/INTERFACE.md.
+; Check it with: python ../../../work/killzone1/kit_own/tools/game_file.py      (kit.txt has the way to the kit)
+; exe, generated and build are links to F:/port-work: everything large lies there
+
+[game]
+title = Killzone HD
+title_id = BCES01743
+program = Killzone HD                            ; the name of the program (.exe)
+short_name = KillzoneHD
+version = 1.0.0                                  ; of the port
+icon = icon/game.ico                             ; below launcher: the person the port is for's choice, by FrostWolf
+copy_size = 3.4 GB
+page = Simon3Sarkis/killzone-hd-pc-recomp        ; the public page with the releases: "Check for updates" looks there
+edition = the European edition
+edition_short = European edition
+what_to_bring = Your own disc of Killzone HD for PlayStation 3, European edition BCES01743
+careful_waits = yes                              ; loops that wait through a function of their own stay in the program
+other_edition = KILLZONE
+sounds_like = killzone bces01743
+
+[program main]
+start = /dev_bdvd/PS3_GAME/USRDIR/EBOOT.BIN
+file = exe/game/EBOOT.elf
+sha1 = 442672e3651f3d16bb942d392c374759f999a2bf
+bytes = 19706080
+from = disc PS3_GAME/USRDIR/EBOOT.BIN
+code = generated/main
+spu = exe/game/spu
+hooks = lists/hooks.txt
+patches = lists/patches.txt
+
+[system]
+version = 04.92                                  ; the console's system software from which the library comes
+
+[library libsre]                                 ; cellSpurs, with the event flags and LFQueue
+file = exe/system/libsre.prx
+sha1 = c2f5d2dbf1c58eadcc3367dc34b28f80c4251a67
+bytes = 239344
+from = system sys/external/libsre.sprx
+place = 2000000
+imports_from = 1000
+
+[data mp3]                                       ; the console's own MP3 decoder, a small SPU program that the sound engine loads by itself. It lies unencrypted in the system software
+file = exe/system/flashMP3.pic
+sha1 = 421bfa0839843c6c917616c96eeae2b7f6fa95bf
+bytes = 69695
+from = system sys/external/flashMP3.pic
+
+[disc]
+longest_name = 40
+sample = 19708512 PS3_GAME/USRDIR/EBOOT.BIN
+sample = 3416897765 PS3_GAME/USRDIR/data_ps3.psarc
+
+[spu]
+natives = lists/natives.txt                    ; places that must be enterable
+
+[pictures]
+states = lists/states.inc                        ; learned by playing, December 2026: tools/shader_states.py of the kit, out of every "learned" there is
+places = lists/places.inc                        ; the card programs lie in the level files of the archive, without a head: tools/program_places.py
+
+[start]                                          ; what the test versions said in start.txt, played by the person the port is for on 26 December 2026: "the game felt amazing and everything worked"
+set = TMX_PIPES_WAIT 1
+set = TMX_STATS 1
+set = TMX_FREEZE_MEMORY 0                        ; a freeze writes what every thread waited for, not the memory

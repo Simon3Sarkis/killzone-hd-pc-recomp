@@ -1,0 +1,22 @@
+; Killzone HD, 1.00: functions that the runtime may take over, one address a line.
+21C0A8 ; the time of every picture: src/pace.cpp
+110998 ; the scene goes to the SPUs and comes back with smooth edges: src/edges.cpp, the card does it
+110D00 ; gives a piece of the work on the picture to the SPUs, the same
+67ADC ; waits for work of the SPUs, the same, only for tests
+110674 ; paints the two small pictures that say how the SPUs are to change the scene (motion and blur, light): src/edges.cpp
+29B048 ; the colouring of the picture goes to its goal: src/pace.cpp
+29B908 ; the goals of the colouring, the same
+1FA648 ; the view of the player for a picture, the mouse adds its own way to the stick: src/pace.cpp
+70348 ; Lua: starts a script, ours runs behind it: src/menus.cpp
+7043C ; Lua: runs a text, the same
+261C78 ; a list of the menus looks at the keys, the pointer comes first: src/pointer.cpp
+276D30 ; a selection of the menus looks at up and down, the same
+276F38 ; left and right, the same
+106548 ; paints a text of the menus and hints: where the signs of the buttons lie, for clicks on them, the same
+20E144 ; how many play; the cameras ask it while they have the shape of the picture: src/wide.cpp
+1CE678 ; the camera of a scene, the same
+2114F0 ; the third kind of camera, the same
+69A3C ; a script is called by its name: the missions' clock, src/pace.cpp
+186568 ; the box with the messages for the missions' script, once a picture: the same
+1FD970 ; the camera of a player is ready: the photo mode writes its own over it, src/photo_game.cpp
+1F7EC0 ; draws the weapon and the hands, the same

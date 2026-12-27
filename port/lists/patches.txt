@@ -1,0 +1,86 @@
+; Killzone HD, 1.00: changes of the program, ADDRESS OLD NEW GROUP.
+; Raw SPUs: loads and stores that reach a register of theirs. Made with: python KIT/tools/scan/raw_spu.py exe/game/EBOOT.elf
+2FCC38 80090000 device ALWAYS ; load from 44014, state of the mailboxes
+2FCC54 80090000 device ALWAYS ; load from 44004, mailbox to the PPU
+2FCC78 80090000 device ALWAYS ; load from 44014, state of the mailboxes
+2FCC90 80090000 device ALWAYS ; load from 44004, mailbox to the PPU
+2FD3B0 80090000 device ALWAYS ; load from 44014, state of the mailboxes
+2FD3E0 801D0000 device ALWAYS ; load from 44014, state of the mailboxes
+2FD418 91690000 device ALWAYS ; store to 4400C, mailbox to the SPU
+2FD484 80090000 device ALWAYS ; load from 44014, state of the mailboxes
+2FD49C 800A0000 device ALWAYS ; load from 44004, mailbox to the PPU
+320904 90090000 device ALWAYS ; store to 4401C, run control
+320930 90890000 device ALWAYS ; store to 44034, address of the next instruction
+320AD0 933B0000 device ALWAYS ; store to 43004, copy: local address
+320AD4 935C0000 device ALWAYS ; store to 43008, copy: main address, high half
+320AD8 927D0000 device ALWAYS ; store to 4300C, copy: main address
+320ADC 931E0000 device ALWAYS ; store to 43010, copy: size and tag
+320AE0 92FF0000 device ALWAYS ; store to 43014, copy: command, and whether it was taken
+320AE4 801F0000 device ALWAYS ; load from 43014, copy: command, and whether it was taken
+320BAC 933A0000 device ALWAYS ; store to 43004, copy: local address
+320BB0 931B0000 device ALWAYS ; store to 43008, copy: main address, high half
+320BB4 93DC0000 device ALWAYS ; store to 4300C, copy: main address
+320BB8 92FD0000 device ALWAYS ; store to 43010, copy: size and tag
+320BBC 927F0000 device ALWAYS ; store to 43014, copy: command, and whether it was taken
+320BC0 801F0000 device ALWAYS ; load from 43014, copy: command, and whether it was taken
+320C38 933A0000 device ALWAYS ; store to 43004, copy: local address
+320C3C 93DB0000 device ALWAYS ; store to 43008, copy: main address, high half
+320C40 92FC0000 device ALWAYS ; store to 4300C, copy: main address
+320C44 92DD0000 device ALWAYS ; store to 43010, copy: size and tag
+320C48 931F0000 device ALWAYS ; store to 43014, copy: command, and whether it was taken
+320C4C 801F0000 device ALWAYS ; load from 43014, copy: command, and whether it was taken
+320CFC 933B0000 device ALWAYS ; store to 43004, copy: local address
+320D00 92FC0000 device ALWAYS ; store to 43008, copy: main address, high half
+320D04 931D0000 device ALWAYS ; store to 4300C, copy: main address
+320D08 935E0000 device ALWAYS ; store to 43010, copy: size and tag
+320D0C 92BF0000 device ALWAYS ; store to 43014, copy: command, and whether it was taken
+320D10 801F0000 device ALWAYS ; load from 43014, copy: command, and whether it was taken
+320DAC 933B0000 device ALWAYS ; store to 43004, copy: local address
+320DB0 935C0000 device ALWAYS ; store to 43008, copy: main address, high half
+320DB4 927D0000 device ALWAYS ; store to 4300C, copy: main address
+320DB8 931E0000 device ALWAYS ; store to 43010, copy: size and tag
+320DBC 92FF0000 device ALWAYS ; store to 43014, copy: command, and whether it was taken
+320DC0 801F0000 device ALWAYS ; load from 43014, copy: command, and whether it was taken
+320EBC 900A0000 device ALWAYS ; store to 4321C, tags asked for
+320EC0 91280000 device ALWAYS ; store to 43204, kind of question about tags
+320ED0 800B0000 device ALWAYS ; load from 43104, a register without a name here
+320F10 900B0000 device ALWAYS ; store to 44034, address of the next instruction
+
+; ---- any picture rate (src/pace.cpp)
+21AC80 7C47098E instead FPS ; the step in whole milliseconds, with its rest carried on: record of the first half of the update
+21AD08 7C48098E instead FPS ; the same, record of the second half
+219A80 7C67098E instead FPS ; the same, record for drawing
+
+; a leaning that swings back (24D970; at 104 how far, -18 to 54 degrees, at 108 how fast): a push of 0.02 and a decay to 0.9 in every picture
+24DB70 C0640008 *f3 FPS ; the push
+24DCA8 C0640008 *f3 FPS ; the push the other way
+24DCC4 C0240018 ^f1 FPS ; the decay of both
+24DB94 C03F0104 *f2 FPS ; what the speed adds to the angle
+; the character: a height above the ground that sinks by 0.04 in every picture (128610, called by its movement 136AEC)
+128660 C03D0000 *f1 FPS ; the 0.04
+; the character touches something (1356C8): 0.8 of the old and 0.2 of the new in every picture, or 0.6 and 0.4
+135884 C1630018 ~f11 FPS ; 0.2
+135888 C1830014 ^f12 FPS ; 0.8
+1358A4 C143001C ^f10 FPS ; 0.6
+1358C8 C1430018 ~f10 FPS ; 0.2
+1358CC C1030014 ^f8 FPS ; 0.8
+1358E4 C143001C ^f10 FPS ; 0.6
+1358E8 C1030020 ~f8 FPS ; 0.4
+13590C C1230018 ~f9 FPS ; 0.2
+135910 C1430014 ^f10 FPS ; 0.8
+13592C C103001C ^f8 FPS ; 0.6
+135950 C0E30018 ~f7 FPS ; 0.2
+135954 C0C30014 ^f6 FPS ; 0.8
+135968 C0E3001C ^f7 FPS ; 0.6
+13596C C0C30020 ~f6 FPS ; 0.4
+135990 C0630018 ~f3 FPS ; 0.2
+135994 C0C30014 ^f6 FPS ; 0.8
+1359B0 C043001C ^f2 FPS ; 0.6
+1359CC C0430018 ~f2 FPS ; 0.2
+1359D0 C0630014 ^f3 FPS ; 0.8
+135A28 C063001C ^f3 FPS ; 0.6
+135A2C C0830020 ~f4 FPS ; 0.4
+; 210BA8, comrades keep out of the line of fire: a point 15 m before the player's eyes that follows the view by a twentieth every picture
+210C7C C0840004 ~f4 FPS ; 0.05
+; ---- tests
+29C3B8 88850204 38800000 TEST ; TMX_NO_MLAA=1: without all the SPU work on the picture, smoothing AND movement and blur, to measure what it costs

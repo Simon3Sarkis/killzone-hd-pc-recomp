@@ -1,0 +1,13 @@
+; Killzone HD, 1.00: SPU programs. `entry`: a place where a program goes on after a jump that the translator cannot follow, so it must be enterable. Found with TMX_SPU_STEPS=1
+; Havok's job manager: the way back is put into the register by hand (23B0: ila 0,23C0), then a jump
+14_policy_5A9080.bin 41c2fed4fb63c7a2921760920999c7627b6205aa 23C0 entry
+14_policy_5A9080.bin 41c2fed4fb63c7a2921760920999c7627b6205aa 2390 entry
+14_policy_5A9080.bin 41c2fed4fb63c7a2921760920999c7627b6205aa 2388 entry
+; Edge zlib (unpacking)
+02_elf_587180.elf 9e6e0aa247248bf5fcf57f2d7b506c789bad35f6 5E58 entry
+02_elf_587180.elf 9e6e0aa247248bf5fcf57f2d7b506c789bad35f6 5964 entry
+02_elf_587180.elf 9e6e0aa247248bf5fcf57f2d7b506c789bad35f6 5114 entry
+02_elf_587180.elf 9e6e0aa247248bf5fcf57f2d7b506c789bad35f6 5720 entry
+02_elf_587180.elf 9e6e0aa247248bf5fcf57f2d7b506c789bad35f6 6500 entry
+; the handler of interrupts: the program itself writes the jump to it (address 0) while it runs
+14_policy_5A9080.bin 41c2fed4fb63c7a2921760920999c7627b6205aa A2C entry
