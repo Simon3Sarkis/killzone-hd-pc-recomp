@@ -10,8 +10,6 @@ Take the newest version from [Releases](../../releases). Its README and the guid
 - Windows 10 or 11 (64 bit), or Linux with glibc 2.38 or newer (SteamOS 3.7, Ubuntu 24.04, Fedora 39, Debian 13)
 - a processor with AVX2 (Intel from 2013, AMD from 2015), 8 GB of memory, a graphics card with Vulkan 1.3
 
-Tried so far on one PC (Windows 11, GeForce RTX 4090, Ryzen 9 9950X3D) and on a Steam Deck. Not there: play over the internet, the edition for the USA.
-
 ## Something is wrong?
 Start "Killzone HD Configuration" and press SAVE A REPORT. Open an issue here with that file, and write what happened, in which mission and place. Never attach anything else out of the folder `recompdata`: it holds parts of the game.
 
