@@ -91,6 +91,17 @@ try:
     old = R / 'old rpcs3'; old.mkdir(); (old / '~setup/rpcs3').mkdir(parents=True); write(old / '~setup/rpcs3/too_old', b''); fails('an old RPCS3', 'too old', parts(), old); write(B2 / 'include/a.h', '#define A (\n'); fails('the compiler says no', 'did not work', parts(), bin_=B2)
     room = shutil.disk_usage; shutil.disk_usage = lambda p: type('U', (), dict(free=1000))(); fails('no room', 'not enough room', parts()); shutil.disk_usage = room
     Z = R / 'two at once'; Z.mkdir(); (Z / '~setup').mkdir(); import fcntl; f = open(Z / '~setup/busy', 'w'); fcntl.flock(f, fcntl.LOCK_EX); fails('two at once', 'already', parts(), Z); f.close(); install(Z); whole('and then alone', Z, of=first)
+    # a copy of the disc without a file nothing needs (copying tools add such files, so copies differ in their number): a game that names what it needs takes it
+    class N(G): DISC_NEEDED = ('PS3_GAME/PARAM.SFO', 'PS3_GAME/USRDIR/EBOOT.BIN', 'PS3_GAME/USRDIR/cfg.sdat')
+    less = {k: v for k, v in disc.items() if k != 'PS3_GAME/USRDIR/D3/BIG3.DAT'}; write(R / 'less/Made Up.iso', M.iso(less)); p = parts(); p['game'] = find.Finder(N, R / 'less', R / 'nobody', only_here=True).look()['game']; J = R / 'fewer files'
+    try: build.Install(N, B, J, p, lambda *a: None, lambda: False, LOG.append, 4, False).run(); ok('a copy with a file less that nothing needs', (J / 'files.json').exists() and build.Install(N, B, J, none).have_disc())
+    except build.No as e: ok('a copy with a file less that nothing needs', False, e)
+    gone = {k: v for k, v in disc.items() if k != 'PS3_GAME/USRDIR/cfg.sdat'}; write(R / 'gone/Made Up.iso', M.iso(gone)); line = find.Finder(N, R / 'gone', R / 'nobody', only_here=True).look()['game']; ok('a needed file is missing: said when looked at', line.state == find.BAD and 'cfg.sdat' in line.text, (line.state, line.text))
+    # and at the copying itself, when the disc was looked at by other rules
+    class N2(G): DISC_NEEDED = ('PS3_GAME/USRDIR/D3/BIG3.DAT',)
+    p = parts(); p['game'] = parts(R / 'less')['game']; J = R / 'needed gone'
+    try: build.Install(N2, B, J, p, lambda *a: None, lambda: False, LOG.append, 4, False).run(); ok('a needed file is missing: not installed', False, 'it went through')
+    except build.No as e: ok('a needed file is missing: not installed', 'BIG3' in str(e) and not (J / 'files.json').exists(), str(e))
 finally:
     if '--keep' not in sys.argv: shutil.rmtree(R, ignore_errors=True)
 print(n, 'checked,', bad, f'wrong, {time.time() - t0:.0f} s; one installation {whole_time:.1f} s'); sys.exit(bool(bad))
