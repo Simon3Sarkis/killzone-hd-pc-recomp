@@ -1,5 +1,11 @@
 # What changed in the kit
 
+## 28 December 2026, afternoon: zoomed feels like not zoomed (player standard 4.10)
+- **`input::mouse_zoomed(seen)`** (input.h): what the way of the mouse (`pads_mouse`) is to be multiplied with while the view is zoomed. `seen` = tan of half the angle that is seen now / tan of half the angle without a zoom, from the game's own camera, so it holds for every step of a scope, for another field of view and in ultrawide. Without it the mouse turned the view as far through a scope as without one: 9 times too fast through the strongest. Option `zoom_speed` ([controls], percent, 100 = matched). **What to do in a game:** read the angle and the zoom out of its camera, multiply, a row "Zoom sensitivity" beside "Mouse sensitivity" (options.cpp: `"zoom_speed"`). Look first whether the game slows the stick by itself.
+- **Setting `sprint_button`** ([picture], hold or toggle), for games that sprint while a button is held; `toggle` has to be made by the game (`game.hands`).
+- **A view that is calmed or moved by us: what hangs on the old view has to go along.** The hands and the weapon carry the sway of the steps in themselves, and the camera takes it from there. With the camera alone made calm they jumped about in the picture. The rows of the hands get the same turn and way as those of the camera.
+- **One step back in a list that the game only walks forward: write the wanted place, do not press twice.** Two presses showed what lay between.
+
 ## 28 December 2026: films without lost pictures and with an even clock; sets of buttons
 - **Films on Windows (`sail.cpp`): two pictures packed into one piece both come out now.** The pieces of 8 bytes behind them were left out, so both pictures got the same time and one was never seen: a tenth to a fifth of some films. Only DivX files with such pairs were hit.
 - **Films: the pictures follow an even clock** (`even_clock`, `even_taken`), drawn slowly towards the sound, not the sound's own steps. At 60 a third of the pictures stood too long or too short, now none. Every game that plays films by cellSail gets it by itself. Look with `TMX_FILM_TELL=1`.

@@ -1,4 +1,4 @@
-Killzone HD - PC version 1.0.5
+Killzone HD - PC version 1.0.6
 ==============================
 
 The PlayStation 3 game Killzone HD (2012) as a PC program. It is made on your PC, once, from your own copy of the game.
@@ -13,11 +13,12 @@ What is in it
 - Your saved game of RPCS3 comes along. That of the American edition should too, but nobody has tried a real one yet.
 - Keyboard and mouse, and controllers, with the right signs on the screen. Buttons and keys can be changed, also with the
   controller. "Button layout" is Modern for new players (R2 fires, L2 held zooms)
-  or Original. Haptics (Beta): tried with made-up ones only.
+  or Original. Sprint: hold the button, or one press ("Toggle"). "Zoom sensitivity" is for the mouse while you zoom:
+  100% feels the same as without zoom. Haptics (Beta): tried with made-up ones only.
 - PC settings in the game's own menu, OPTIONS. HDR. Upscaling: FSR 3; DLSS, FSR 4 (Beta) and XeSS as downloads by
   "Upscaling downloads".
 - Photo mode: F3 while you play, or pause, PC settings, Photo mode. The pictures lie in your folder Pictures.
-- Films: hold CROSS or START for a second to skip one. "Skip intro" (PC settings, System): straight to the main menu.
+- Films: hold CROSS or START for a second to skip one. "Skip intro" (PC settings, System): no logos, straight to the main menu.
 - Check for updates, in the game and in the Configuration.
 - The game pauses by itself when another window comes to the front (PC settings, System). Surround sound for 5.1 and 7.1.
 What is known

@@ -162,8 +162,8 @@ static size_t note(const std::string& l); static std::string head(const std::str
 static bool layer_takes(std::string_view part, const std::string& name, const std::string& value) {      // as input::set (runtime/src/input_options.cpp)
     auto plain = [](std::string s) { std::erase(s, ' '); return lower(s); };
     if (same(part, "controls")) {
-        static const struct { const char* name; int from, to; } numbers[] = { { "dead_zone", 0, 50 }, { "trigger_zone", 0, 90 }, { "vibration", 0, 100 }, { "haptics_strength", 25, 150 }, { "mouse_speed", 1, 1000 }, { "key_steering", 0, 500 }, { "poll", 1, 16 } };
-        for (auto& n : numbers) if (same(n.name, name)) { char* end; const double v = strtod(value.c_str(), &end); return !value.empty() && !*end && v >= n.from && v <= n.to && (v == (long)v || !strcmp(n.name, "mouse_speed")); }
+        static const struct { const char* name; int from, to; } numbers[] = { { "dead_zone", 0, 50 }, { "trigger_zone", 0, 90 }, { "vibration", 0, 100 }, { "haptics_strength", 25, 150 }, { "mouse_speed", 1, 1000 }, { "zoom_speed", 1, 1000 }, { "key_steering", 0, 500 }, { "poll", 1, 16 } };
+        for (auto& n : numbers) if (same(n.name, name)) { char* end; const double v = strtod(value.c_str(), &end); return !value.empty() && !*end && v >= n.from && v <= n.to && (v == (long)v || n.to == 1000); }
         for (auto& o : options()) if (same(o.part, part) && same(o.name, name)) { for (auto& c : o.values) if (plain(c.value) == plain(value)) return true; return false; }
         for (auto n : { "keyboard_shares", "background", "swap_sticks", "pressure", "mouse_menu" }) if (same(n, name)) return same(value, "on") || same(value, "off"); if (same(name, "ps3_driver")) return same(value, "auto") || same(value, "sony") || same(value, "other"); return true;      // rows that the menu does not show
     }

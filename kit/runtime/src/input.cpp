@@ -3,6 +3,7 @@
 #include "input_haptics.h"
 #include <atomic>
 #include <cstdarg>
+#include <utility>
 
 namespace tmx::input {
 SRWLOCK lock = SRWLOCK_INIT; Host host{}; Slot slots[SLOTS]; KeyState keys; bool capturing, paused_by_us; int captured_code;
@@ -237,6 +238,7 @@ bool take_mouse(uint32_t port, float& right, float& down) {
     right = down = 0; if (where_of(port) != IN_AIM) return false; bool front = keys_of_a_test || in_front(); const Keys go = keys_go(); Lock l; double t = now(); bool late = t - aim_taken > 0.1; aim_taken = t; if (go.port != (int)port || !go.all || !front || late || paused_by_us || capturing) { keys.dx = keys.dy = 0; return false; }
     float k = config.mouse_speed / 100.f; right = keys.dx * k; down = keys.dy * k * (config.invert_y ? -1 : 1); keys.dx = keys.dy = 0; return right || down;
 }
+float mouse_zoomed(float seen) { if (!(seen > 0.001f && seen < 0.999f)) return 1; Lock l; return seen * config.mouse_zoom / 100.f; }
 static void pointer_seen(int x, int y) { spied.x = x; spied.y = y; }
 bool key_held(Target t) { const bool front = keys_of_a_test || in_front(); Lock l; if (!front || t >= TARGETS || capturing) return false; for (int c : config.key[t]) if (c > 0 && c < CODES_KEYS && keys.down[c]) return true; return false; }
 bool asked_photo() { Lock l; const bool x = photo_asked; photo_asked = false; return x; }

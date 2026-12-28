@@ -79,6 +79,7 @@ uint32_t pads_there(); uint32_t presses_seen();                         // how m
 uint32_t clicks_seen();                                               // how often the left button was pressed so far
 bool uses_mouse();                                                    // the mouse steers something now: no pointer on the picture
 bool take_mouse(uint32_t port, float& right, float& down);            // IN_AIM: the way of the mouse since the last call, in counts times the player's option; false = it did not move, or belongs to nobody here. What nobody takes for a tenth of a second is dropped
+float mouse_zoomed(float seen);                                      // what the way of the mouse is to be multiplied with while the view is zoomed. seen: tan of half the angle that is seen now, divided by the same without a zoom; 1 = no zoom. So the picture goes as far under the hand as without one, at every step of a scope, times the player's option "zoom_speed"
 bool match_runs();                                                    // no menu and no pause: never a pointer on the picture
 bool keys_were_last(uint32_t port);                                        // this player used the keyboard or the mouse last, not a controller: for what a game does only for sticks (aim assist)
 bool mouse_leads();                                                   // the mouse was used last, not a controller (input_leader.h): the pointer is shown, and stays

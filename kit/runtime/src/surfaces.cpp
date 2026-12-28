@@ -38,6 +38,7 @@
 #include <map>
 #include <mutex>
 #include <thread>
+#include <utility>
 #pragma clang diagnostic ignored "-Wmissing-field-initializers"          // Vulkan's structures begin with their type, the rest is zero
 namespace tmx::rt { void log(const char* format, ...); [[noreturn]] void stop(const char* format, ...); }
 

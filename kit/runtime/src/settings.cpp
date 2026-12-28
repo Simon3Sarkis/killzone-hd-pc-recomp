@@ -36,6 +36,7 @@ static const Setting kSettings[] = {
     { "picture", "camera_sway", "TMX_CAMERA_SWAY", "1", "0: the view of a game seen through the player's eyes stays still while walking and standing", 0, 0, 0 },
     { "picture", "button_layout", "TMX_BUTTON_LAYOUT", "original", "the set of buttons that was chosen last; what counts stands in [buttons]: original, modern", 3, 0, 0 },
     { "picture", "zoom_button", "TMX_ZOOM_BUTTON", "toggle", "for games that zoom by one press and leave it by another. hold: only while the button is down: toggle, hold", 3, 0, 0 },
+    { "picture", "sprint_button", "TMX_SPRINT_BUTTON", "hold", "for games that sprint while a button is held. toggle: one press sprints until the player stands still, uses a weapon or presses again: hold, toggle", 3, 0, 0 },
     { "picture", "diagonal_speed", "TMX_DIAGONAL_SPEED", "1", "for games that walk slower diagonally. 1: as fast as straight on, 0: as on the console", 0, 0, 0 },
     { "picture", "glow", "TMX_GLOW", "1", "only with effects = gpu. 0: no glow around bright things", 0, 0, 0 },
     { "picture", "draw_distance", "TMX_DRAW_DISTANCE", "100", "how far away things are drawn, and drawn finely, in percent. 100: as on the console. More work for the processor. One of: 100, 150, 200", 3, 0, 0 },

@@ -90,6 +90,7 @@ static std::vector<Row>& rows() {
         { "trigger_motors", "Vibration and light", "Trigger vibration", "Xbox One and newer: the motors in the triggers shake along with the others.", "off", SWITCH(trigger_motors) },
         { "light", "Vibration and light", "Light bar", "Colour of the light on DualShock 4 and DualSense: by player, off, or one colour.", "player", { "player", "off", "red", "green", "blue", "yellow", "orange", "purple", "white" }, 0, 0, CHOICE(light, -1) },
         { "mouse_speed", "Mouse", "Mouse speed", "Percent, for aiming, flying and looking around.", "100", {}, 1, 1000, [] { return (int)std::lround(config.mouse_speed * 10); }, [](int v) { config.mouse_speed = (float)v / 10; }, 10 },
+        { "zoom_speed", "Mouse", "Zoom sensitivity", "Percent, while the view is zoomed. 100: the picture goes as far under the hand as without a zoom. For games that say how far they see (mouse_zoomed).", "100", {}, 1, 1000, [] { return (int)std::lround(config.mouse_zoom * 10); }, [](int v) { config.mouse_zoom = (float)v / 10; }, 10 },
         { "mouse_car", "Mouse", "Mouse in a car", "Look: moves the camera and springs back. Steer: turns the wheels.", "look", { "off", "look", "steer" }, 0, 0, CHOICE(mouse_car, 0) },
         { "mouse_menu", "Mouse", "Mouse moves in menus", "On: a swipe of the mouse is one step, a click chooses, the right button goes back.", "on", SWITCH(mouse_menu) },
         { "invert_y", "Mouse", "Mouse up and down reversed", "For flying and aiming with the mouse.", "off", SWITCH(invert_y) },

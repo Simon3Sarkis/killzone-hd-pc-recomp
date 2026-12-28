@@ -96,8 +96,8 @@ if gPauseMenu then      -- the pause menu is there: said in every picture, for t
   if IsFinished then PCFinishedA = IsFinished IsFinished = function(a, b, c) dostring("PC paused") return PCFinishedA(a, b, c) end end
 end
 if ScreenGameInit then if gLocalizer then dostring("PC language " .. gLocalizer:GetLanguageName()) end dostring("PC main") end
-if UpdateTime and CorrectTime and InitTime then      -- the intro: with "Skip intro" it is finished as soon as the game itself would let the player end it, with its own word and without a button
-  dostring("PC skip") if PC_SKIP then PCUpdateTime = UpdateTime UpdateTime = function() PCUpdateTime() if CURRENT_TIME_TICK > 6 then gIsFinished = TRUE end end end
+if UpdateTime and CorrectTime and InitTime then      -- the intro: with "Skip intro" it is finished in its very first picture, with its own word and without a button (a player may end it from the sixth second on; until 28 December 2026 we waited for that too, and the notice about health stood there: issue 14)
+  dostring("PC skip") if PC_SKIP then PCUpdateTime = UpdateTime UpdateTime = function() PCUpdateTime() if CURRENT_TIME_TICK > 0 then gIsFinished = TRUE end end end
 end
 -- the main menu: the game's two lines of GAME one place higher, ours under them, made as the game makes its own
 if PC_T and ScreenGameInit and ScreenGameUpdate then
@@ -150,8 +150,8 @@ std::string quoted(const std::string& t) {                            // for the
 std::string soft(const std::string& t) {                             // the kit's names are in capitals, the lines of this game are not: "FRAME RATE" -> "Frame rate"
     if (menus::language() > menus::ENGLISH) if (const char* w = own_case(t, menus::language())) return w;
     std::string o; size_t i = 0; while (i < t.size()) { size_t e = t.find(' ', i); if (e == t.npos) e = t.size(); std::string w = t.substr(i, e - i); size_t letters = 0; bool loud = true; for (char x : w) { const u8 c = (u8)x; letters += (c & 0xC0) != 0x80; loud &= !(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9'); }
-        static const char* const kStay[] = { "PC", "FPS", "HUD", "HDR", "FSR", "DLSS", "NVIDIA", "AMD", "XESS", "SMAA", "MLAA", "TAB", "ESC", "DEL", "INS", "LB", "RB", "LT", "RT", "LS", "RS" }; for (auto* k : kStay) loud &= w != k;
-        if (loud && letters == 1 && i && w == "A") w = "a"; if (loud && letters > 1) for (size_t k = i ? 0 : ((u8)w[0] == 0xC3 ? 2 : 1); k < w.size(); k++) { const u8 c = (u8)w[k]; if (c >= 'A' && c <= 'Z') w[k] = (char)(c + 32); else if (c == 0xC3 && k + 1 < w.size()) { const u8 d = (u8)w[k + 1]; if (d >= 0x80 && d <= 0x9E) w[k + 1] = (char)(d + 32); k++; } } o += w; if (e < t.size()) o += ' '; i = e + 1; }
+        static const char* const kStay[] = { "PC", "FPS", "HUD", "HDR", "FSR", "DLSS", "NVIDIA", "AMD", "XESS", "SMAA", "MLAA", "TAB", "ESC", "DEL", "INS", "LB", "RB", "LT", "RT", "LS", "RS" }; const bool other = menus::language() > menus::ENGLISH && i; for (auto* k : kStay) loud &= w != k || (other && w == "DEL");      // "del" is a word in Spanish and Italian
+        if (loud && letters == 1 && i && (w == "A" || (other && e < t.size() && (w == "Y" || w == "E" || w == "O" || w == "U")))) w[0] += 32; if (loud && letters > 1) for (size_t k = i ? 0 : ((u8)w[0] == 0xC3 ? 2 : 1); k < w.size(); k++) { const u8 c = (u8)w[k]; if (c >= 'A' && c <= 'Z') w[k] = (char)(c + 32); else if (c == 0xC3 && k + 1 < w.size()) { const u8 d = (u8)w[k + 1]; if (d >= 0x80 && d <= 0x9E) w[k + 1] = (char)(d + 32); k++; } } o += w; if (e < t.size()) o += ' '; i = e + 1; }
     return o;
 }
 const char* held_press() {                                            // a direction that is held goes on after a while, as the lists of settings are long

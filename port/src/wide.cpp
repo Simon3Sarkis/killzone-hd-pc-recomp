@@ -21,7 +21,7 @@
 #include <string>
 namespace tmx::rt {
 namespace pace { u32 where(u32); bool plays(u32 port); extern std::atomic<u32> pictures_made; }
-namespace comfort { bool set(const std::string& name, const std::string& value); } namespace walk { bool set(const std::string& value); bool zoom(const std::string& value); }
+namespace comfort { bool set(const std::string& name, const std::string& value); } namespace walk { bool set(const std::string& value); bool zoom(const std::string& value); bool sprint(const std::string& value); }
 extern std::atomic<float> picture_shape, window_shape;                 // surfaces.cpp, width / height: what it makes of the game's picture (0: as it comes), and the window it shows it in
 namespace {
 constexpr float k169 = 16 / 9.f; constexpr u32 kAngle = 0x82872C, kWeapon = 0x1F7EB8;
@@ -88,7 +88,7 @@ gpu::Flat flat(const gpu::State& s, u32 primitive, std::span<const u32> words) {
     static u32 first = flips; float at[4] = {}; const gpu::Flat f = place(s, primitive, words, at); if (flips - first == 1 && s(0x200) >> 16 == 1280 && at[0] < 1e8f && at[0] != at[1]) log("ONE prim %u tex %X %ux%u fp %X step %X draw %X: %.3f to %.3f, %.3f to %.3f -> part %.3f from %.3f", primitive, s(0x1A04), s(0x1A18) >> 16, s(0x1A18) & 0xFFFF, s(0x8E4), s(0x1740), s(0x1814), at[0], at[1], at[2], at[3], f.part, f.from); return f;
 }
 bool set(const std::string& name, const std::string& value) { std::lock_guard l(asking); return understand(asked, name, value); }
-bool settle(const std::string& name, const std::string& value) { if (name == "diagonal_speed") return walk::set(value); if (name == "zoom_button") return walk::zoom(value); if (name == "button_layout") return true;      /* its buttons are rows of their own */ return name == "motion_blur" || name == "grain" || name == "camera_sway" ? comfort::set(name, value) : set(name, value); }
+bool settle(const std::string& name, const std::string& value) { if (name == "diagonal_speed") return walk::set(value); if (name == "zoom_button") return walk::zoom(value); if (name == "sprint_button") return walk::sprint(value); if (name == "button_layout") return true;      /* its buttons are rows of their own */ return name == "motion_blur" || name == "grain" || name == "camera_sway" ? comfort::set(name, value) : set(name, value); }
 void (*flip_was)(u8*); void picture(u8* m) {                                 // at every flip, on the game's thread
     if (flip_was) flip_was(m); flips++; pace::pictures_made++; static float shape_now = k169, more_now = 1, weapon_now = 1; Asked a; { std::lock_guard l(asking); a = asked; } edges = a.edges;
     float shape = a.shape ? a.shape : window_shape.load(); if (!(shape > 0)) shape = shape_now; shape = std::clamp(shape, 4 / 3.f, 5.f); if (std::fabs(shape / k169 - 1) < 0.01f) shape = k169; const float hands = a.weapon ? a.weapon : a.more; if (shape == shape_now && a.more == more_now && hands == weapon_now) return;

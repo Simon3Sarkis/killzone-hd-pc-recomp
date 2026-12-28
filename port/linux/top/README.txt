@@ -1,4 +1,4 @@
-Killzone HD 1.0.5 - Steam Deck and Linux
+Killzone HD 1.0.6 - Steam Deck and Linux
 ========================================
 
 The PlayStation 3 game Killzone HD (2012) as a native Linux program. It is made on your Steam Deck or Linux PC,

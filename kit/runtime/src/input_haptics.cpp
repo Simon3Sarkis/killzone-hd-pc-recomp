@@ -4,6 +4,7 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include <utility>
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
