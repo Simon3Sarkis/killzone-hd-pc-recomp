@@ -80,11 +80,12 @@ static bool pointer_wanted() {
     if (!front) { HWND h = gpu::window(); if (h && GetForegroundWindow() == h) front = true; }      // Windows tells only the change: a window that was in front before anybody listened would count as behind for ever
     return !front || (input::mouse_leads() && (asking || !(input::uses_mouse() || input::match_runs())));
 }
+static HCURSOR arrow(HWND h) { HCURSOR c = own_arrow ? (HCURSOR)own_arrow(h) : nullptr; return c ? c : LoadCursorW(nullptr, (LPCWSTR)IDC_ARROW); }
 static bool pointer_there() { CURSORINFO c{ sizeof c }; return GetCursorInfo(&c) && (c.flags & CURSOR_SHOWING) && c.hCursor; }
 static void show_pointer(HWND h) {
     bool seen = pointer_wanted(); static u32 told; if (seen != pointer_seen && told < 40) { told++; log("the pointer: %s (%s leads, %s, window %s)", seen ? "shown" : "away", input::mouse_leads() ? "the mouse" : "a controller or the keys", input::match_runs() ? "a match runs" : "a menu", front ? "in front" : "behind"); }
     if (seen == pointer_seen && (seen || !pointer_there())) return;      // away, but still on the picture: something has put it back, or it was not over the window when it should go. Asked again with every tick of the timer
-    pointer_seen = seen; POINT p; RECT r; if (GetCursorPos(&p) && WindowFromPoint(p) == h && GetClientRect(h, &r) && ScreenToClient(h, &p) && PtInRect(&r, p)) SetCursor(seen ? LoadCursorW(nullptr, (LPCWSTR)IDC_ARROW) : nullptr); }
+    pointer_seen = seen; POINT p; RECT r; if (GetCursorPos(&p) && WindowFromPoint(p) == h && GetClientRect(h, &r) && ScreenToClient(h, &p) && PtInRect(&r, p)) SetCursor(seen ? arrow(h) : nullptr); }
 static bool message(HWND h, UINT m, WPARAM a, LPARAM b, LRESULT& out) {
     static u64 closed; out = 0; switch (m) {
     case WM_CLOSE: if (!closed) closed = micros(); return false;
@@ -107,7 +108,7 @@ static bool message(HWND h, UINT m, WPARAM a, LPARAM b, LRESULT& out) {
     case WM_LBUTTONUP: case WM_RBUTTONUP: case WM_MBUTTONUP: case WM_XBUTTONUP: keys[m == WM_LBUTTONUP ? VK_LBUTTON : m == WM_RBUTTONUP ? VK_RBUTTON : m == WM_MBUTTONUP ? VK_MBUTTON : HIWORD(a) == XBUTTON1 ? VK_XBUTTON1 : VK_XBUTTON2] = 0; if (!(a & (MK_LBUTTON | MK_RBUTTON | MK_MBUTTON | MK_XBUTTON1 | MK_XBUTTON2))) ReleaseCapture(); out = m == WM_XBUTTONUP; return true;
     case WM_CAPTURECHANGED: for (int k : { VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2 }) if ((HWND)b != h) keys[k] = 0; return false;
     case WM_MOUSEMOVE: { static POINT was{ -1, -1 }; POINT p{ GET_X_LPARAM(b), GET_Y_LPARAM(b) }; if (p.x != was.x || p.y != was.y) { was = p; input::pointer_at(p.x, p.y); Lock l(ui); if (shown) under(b, false); } return false; }     // Windows also sends it when only something under the pointer has changed
-    case WM_SETCURSOR: if (LOWORD(b) != HTCLIENT) return false; SetCursor(pointer_wanted() ? LoadCursorW(nullptr, (LPCWSTR)IDC_ARROW) : nullptr); out = TRUE; return true;
+    case WM_SETCURSOR: if (LOWORD(b) != HTCLIENT) return false; SetCursor(pointer_wanted() ? arrow(h) : nullptr); out = TRUE; return true;
     case WM_TIMER: { if (closed && micros() - closed > 30000000) finish(0, "the window was closed, and the game did not end in time"); show_pointer(h); return true; }
     } return false;
 }

@@ -595,7 +595,7 @@ bool store_read(const string& name, const u64 key[2], std::vector<u32>& words) {
 bool store_write(const string& name, const u64 key[2], const std::vector<u32>& words) {
     static std::atomic<u32> count{ 0 }; std::wstring to = wide_path(name), part = to + L"." + std::to_wstring(GetCurrentProcessId()) + L"_" + std::to_wstring(count++) + L".part"; HANDLE f = CreateFileW(part.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr); if (f == INVALID_HANDLE_VALUE) return false;
     FileHead h{ kMagic, kVersion, { key[0], key[1] }, check_words(words), (u32)words.size(), 0 }; DWORD a = 0, b = 0; bool ok = WriteFile(f, &h, sizeof h, &a, nullptr) && WriteFile(f, words.data(), (DWORD)words.size() * 4, &b, nullptr) && a == sizeof h && b == words.size() * 4; CloseHandle(f);
-    if (ok && MoveFileExW(part.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING)) return true; DeleteFileW(part.c_str()); return false;       // a full disk, or somebody else has the same file open: a shader of theirs is as good
+    if (ok && MoveFileExW(part.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING)) return true; const DWORD why = GetLastError(); DeleteFileW(part.c_str()); SetLastError(why); return false;       // a full disk, or somebody else has the same file open: a shader of theirs is as good
 }
 }
 
@@ -670,7 +670,7 @@ void shader_store(const char* folder) { AcquireSRWLockExclusive(&store_lock); st
 static string in_store(const char* name) { AcquireSRWLockShared(&store_lock); string f = store_folder; ReleaseSRWLockShared(&store_lock); return f.empty() ? f : f + "/" + name; }
 static constexpr u64 kOtherFile[2] = { 0x54584D5400000001, 0 };
 bool stored(const char* name, std::vector<u32>& words) { string f = in_store(name); return !f.empty() && store_read(f, kOtherFile, words); }
-bool store(const char* name, const std::vector<u32>& words) { string f = in_store(name); return !f.empty() && !words.empty() && store_write(f, kOtherFile, words); }
+bool store(const char* name, const std::vector<u32>& words) { string f = in_store(name); if (f.empty() || words.empty()) return false; for (int i = 0; i < 40; i++) { if (store_write(f, kOtherFile, words)) return true; if (const DWORD e = GetLastError(); e != ERROR_SHARING_VIOLATION && e != ERROR_ACCESS_DENIED && e != ERROR_LOCK_VIOLATION) return false; Sleep(50); } return false; }      // a virus scanner may still look at the last one: up to two seconds
 bool store_has(const char* name) {
     HANDLE f = CreateFileW(wide_path(in_store(name)).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr); if (f == INVALID_HANDLE_VALUE) return false; FileHead h{}; DWORD got = 0; LARGE_INTEGER size{};
     bool ok = GetFileSizeEx(f, &size) && ReadFile(f, &h, sizeof h, &got, nullptr) && got == sizeof h && h.magic == kMagic && h.version == kVersion && (u64)size.QuadPart == sizeof h + (u64)h.words * 4; CloseHandle(f); return ok;

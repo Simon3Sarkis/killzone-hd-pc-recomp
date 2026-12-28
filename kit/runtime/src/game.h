@@ -39,6 +39,7 @@ struct GameFunctions {
     gpu::Flat (*flat)(const gpu::State& s, u32 primitive, std::span<const u32> inline_data) = nullptr;      // rsx.cpp, every draw: signs and other flat things that would become too wide in a picture wider than 16:9 (picture_shape in surfaces.cpp). Called on "graphics", so quickly
     const char* (*standard)(const char* part, const char* name) = nullptr;      // settings.cpp: another standard value than the kit's, for the file that is written at the first start; nullptr: the kit's
     bool (*option)(const std::string& name, const std::string& value) = nullptr;      // a setting of [picture] that belongs to the game was changed while it runs, on any thread; false: there is no such option or value
+    void (*hands)(u32 port, u32* press, u32* axis) = nullptr;         // pads.cpp: what this player's controller, keys and mouse give the game now, before it gets it. press: 16 buttons in the order of PadInput, 0 to 255; axis: right x, right y, left x, left y, 0 to 255
     // players and devices. A port is a controller of the console, 0 to 6
     int (*first_port)() = nullptr;                                    // the port of the first player on this PC, -1: nobody plays
     u32 (*where)(u32 port) = nullptr; u32 (*scheme)(u32 port) = nullptr;      // what this player does now, and which of the game's button layouts is chosen: numbers of the game's input tables

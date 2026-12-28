@@ -93,6 +93,7 @@ std::vector<Option>& options() {
     { "nintendo", "Controls", "Nintendo buttons", "Which button of a Switch controller confirms.", "controls", "nintendo_labels", "off", layer, live, { { "By position (original)", "off", "Switch Pro / Joy-Con: the bottom button confirms, as cross does on a PlayStation controller." }, { "By label", "on", "Switch Pro / Joy-Con: A confirms and B goes back, as on a Switch." } } },
     { "deadzone", "Controls", "Stick deadzone", "Ignores small stick movements: for worn sticks that drift.", "controls", "dead_zone", "0", layer, live, { { "Game's own (original)", "0", "Only the game's own deadzone." }, { "5%", "5", kDrift }, { "10%", "10", kDrift }, { "15%", "15", kDrift }, { "20%", "20", kDrift }, { "25%", "25", kDrift }, { "30%", "30", kDrift } } },
 #if TMX_INPUT_LAYER
+    { "diagonal_speed", "Controls", "Diagonal walking", "How fast you are when you walk forward and to the side at once.", "picture", "diagonal_speed", "1", yes, live, { { "Slower (original)", "0", "As on the console: about a quarter slower." }, { "Full speed", "1", "As fast as straight on." } } },
     { "mouse_pace", "Controls", "Mouse sensitivity", "For looking around and aiming.", "controls", "mouse_speed", "100", yes, live, percent(25, 300, 25, -1, ""), false, 1, 1000 },
     { "invert_y", "Controls", "Invert mouse up and down", "For looking around and aiming with the mouse.", "controls", "invert_y", "off", yes, live, { { "Off", "off", "" }, { "On", "on", "" } } },
 #else
@@ -112,8 +113,8 @@ std::vector<Option>& options() {
             { "r1", "Primary fire", "Left mouse button", "" },
             { "l1", "Secondary fire", "Middle mouse button, F", "" },
             { "r3", "Zoom", "Right mouse button", "" },
-            { "up", "Zoom in", "Wheel up", "Sniper rifle." },
-            { "down", "Zoom out", "Wheel down", "Sniper rifle." },
+            { "up", "Next weapon", "Wheel up", "While you look through a scope: zoom in." },
+            { "down", "Previous weapon", "Wheel down", "While you look through a scope: zoom out." },
             { "square", "Reload", "R", "" },
             { "triangle", "Select weapon", "Q", "Held: picks up a weapon that lies there." },
             { "r2", "Throw a grenade", "G", "" },
@@ -129,7 +130,7 @@ std::vector<Option>& options() {
         };
         for (auto& k : keys) { std::string v = k.keys; for (size_t i = 0; i < v.size(); i++) if (v[i] >= 'A' && v[i] <= 'Z' && (i + 1 == v.size() || v[i + 1] == ',') && (!i || v[i - 1] == ' ')) v[i] = here(v[i]); o.push_back({ std::string("key_") + k.button, "Keys", k.label, k.help, "keys", k.button, v, yes, live, {}, true }); }
         // The buttons of a controller: which of them does the job of each button of the console's controller. The menu shows both by the names of the player's own controller
-        static const struct { const char *name, *label, *pad, *help; } pads[] = { { "cross", "Action", "Pad bottom", "Doors, switches, ladders. Chooses in menus." }, { "circle", "Heat vision", "Pad right", "Luger only. Back in menus." }, { "square", "Reload", "Pad left", "" }, { "triangle", "Select weapon", "Pad top", "Held: picks up a weapon that lies there." }, { "l1", "Secondary fire", "Pad L1", "" }, { "r1", "Primary fire", "Pad R1", "" }, { "l2", "Crouch", "Pad L2", "" }, { "r2", "Throw a grenade", "Pad R2", "" }, { "l3", "Sprint", "Pad left stick press", "" }, { "r3", "Zoom", "Pad right stick press", "" }, { "up", "Zoom in", "Pad d-pad up", "Sniper rifle." }, { "down", "Zoom out", "Pad d-pad down", "Sniper rifle." }, { "left", "D-pad left", "Pad d-pad left", "" }, { "right", "D-pad right", "Pad d-pad right", "" }, { "select", "Objectives", "Pad select", "" }, { "start", "Pause", "Pad start", "" } };
+        static const struct { const char *name, *label, *pad, *help; } pads[] = { { "cross", "Action", "Pad bottom", "Doors, switches, ladders. Chooses in menus." }, { "circle", "Heat vision", "Pad right", "Luger only. Back in menus." }, { "square", "Reload", "Pad left", "" }, { "triangle", "Select weapon", "Pad top", "Held: picks up a weapon that lies there." }, { "l1", "Secondary fire", "Pad L1", "" }, { "r1", "Primary fire", "Pad R1", "" }, { "l2", "Crouch", "Pad L2", "" }, { "r2", "Throw a grenade", "Pad R2", "" }, { "l3", "Sprint", "Pad left stick press", "" }, { "r3", "Zoom", "Pad right stick press", "" }, { "up", "Next weapon", "Pad d-pad up", "While you look through a scope: zoom in." }, { "down", "Previous weapon", "Pad d-pad down", "While you look through a scope: zoom out." }, { "left", "D-pad left", "Pad d-pad left", "" }, { "right", "D-pad right", "Pad d-pad right", "" }, { "select", "Objectives", "Pad select", "" }, { "start", "Pause", "Pad start", "" } };
         for (auto& k : pads) o.push_back({ std::string("pad_") + k.name, "Buttons", k.label, k.help, "buttons", k.name, k.pad, yes, live, {}, true });
 #else
         // The keys. What the buttons do is said for the controls the game starts with (Classic TM); the defaults are those of the game's key_bindings (pads.cpp)

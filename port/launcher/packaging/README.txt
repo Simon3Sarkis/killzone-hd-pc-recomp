@@ -1,4 +1,4 @@
-Killzone HD - PC version 1.0.2
+Killzone HD - PC version 1.0.3
 ==============================
 
 The PlayStation 3 game Killzone HD (2012) as a PC program. It is made on your PC, once, from your own copy of the game.
@@ -60,7 +60,7 @@ Playing
   is saved there. In the game: OPTIONS, PC SETTINGS.
 - No picture, or a wrong one, after a change? Close the game, start the Configuration, RESTORE DEFAULTS, SAVE.
 - Keys: W A S D walk, the mouse looks, left button fires, F or the middle button second fire, right button zooms, the wheel
-  zooms the sniper rifle, E or Space action, R reload, G grenade, Q weapon (held: pick one up), Shift sprint, Ctrl or C
+  changes the weapon (in a scope it zooms), E or Space action, R reload, G grenade, Q weapon (held: pick one up), Shift sprint, Ctrl or C
   crouch, V heat vision, Tab objectives, Esc pause. All can be changed. Controllers work by themselves; what you used last
   leads, and the game shows its buttons.
 - Controllers: held in the hand so far: DualSense. Meant to work, tried with made-up ones only: Xbox 360, One and Series,

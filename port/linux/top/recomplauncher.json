@@ -2310,6 +2310,29 @@
       }
     },
     {
+      "id": "diagonal_speed",
+      "label": "Diagonal walking",
+      "help": "How fast you are when you walk forward and to the side at once.",
+      "group": "Controls",
+      "choices": [
+        {
+          "label": "Slower (original)",
+          "set": {
+            "picture/diagonal_speed": "0"
+          }
+        },
+        {
+          "label": "Full speed",
+          "set": {
+            "picture/diagonal_speed": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "picture/diagonal_speed": "1"
+      }
+    },
+    {
       "id": "mouse_pace",
       "label": "Mouse sensitivity",
       "help": "For looking around and aiming.",
@@ -2465,11 +2488,11 @@
             "key": "keys/r3"
           },
           {
-            "label": "Zoom in",
+            "label": "Next weapon",
             "key": "keys/up"
           },
           {
-            "label": "Zoom out",
+            "label": "Previous weapon",
             "key": "keys/down"
           },
           {

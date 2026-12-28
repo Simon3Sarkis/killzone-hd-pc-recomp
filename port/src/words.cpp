@@ -298,8 +298,8 @@ static const struct { const char *en, *de, *it, *nl, *fr, *es; } kWords[] = {
     { "Only the game's own deadzone.", "Nur die eigene Totzone des Spiels.", "Solo la zona morta del gioco.", "Alleen de dode zone van het spel." },
     { "Mouse sensitivity", "Mausempfindlichkeit", "Sensibilità del mouse", "Muisgevoeligheid" },
     { "Invert mouse up and down", "Maus hoch/runter umkehren", "Inverti mouse su/giù", "Muis op/neer omkeren" },
-    { "Previous weapon", "Vorige Waffe", "Arma precedente", "Vorig wapen" },
-    { "Next weapon", "Nächste Waffe", "Arma successiva", "Volgend wapen" },
+    { "Previous weapon", "Vorige Waffe", "Arma precedente", "Vorig wapen", "Arme précédente", "Arma anterior" },
+    { "Next weapon", "Nächste Waffe", "Arma successiva", "Volgend wapen", "Arme suivante", "Arma siguiente" },
     { "Look left", "Nach links sehen", "Guarda a sinistra", "Naar links kijken" },
     { "Look right", "Nach rechts sehen", "Guarda a destra", "Naar rechts kijken" },
     { "Look up", "Nach oben sehen", "Guarda in alto", "Omhoog kijken" },
@@ -571,6 +571,14 @@ static const struct { const char *en, *de, *it, *nl, *fr, *es; } kWords[] = {
     { "The game restarts with it.", "Das Spiel startet damit neu.", "Il gioco riparte con questo.", "Het spel start ermee opnieuw." },
     { "Story: %1.", "Handlung: %1.", "Storia: %1.", "Verhaal: %1." },
     { "Trophies: %1.", "Trophäen: %1.", "Trofei: %1.", "Trofeeën: %1." },
+    { "While you look through a scope: zoom in.", "Beim Blick durch ein Zielfernrohr: näher heran.", "Mentre guardi nel mirino: avvicina.", "Als je door een vizier kijkt: inzoomen.", "Dans une lunette : zoom avant.", "Al mirar por una mira: acercar." },
+    { "While you look through a scope: zoom out.", "Beim Blick durch ein Zielfernrohr: weiter weg.", "Mentre guardi nel mirino: allontana.", "Als je door een vizier kijkt: uitzoomen.", "Dans une lunette : zoom arrière.", "Al mirar por una mira: alejar." },
+    { "Diagonal walking", "Schräg gehen", "Cammino in diagonale", "Schuin lopen", "Marche en diagonale", "Andar en diagonal" },
+    { "How fast you are when you walk forward and to the side at once.", "Wie schnell du bist, wenn du zugleich nach vorn und zur Seite gehst.", "Quanto sei veloce quando cammini avanti e di lato insieme.", "Hoe snel je bent als je tegelijk vooruit en opzij loopt.", "Votre vitesse quand vous avancez et marchez de côté à la fois.", "Tu velocidad al andar hacia delante y de lado a la vez." },
+    { "Slower", "Langsamer", "Più lento", "Langzamer", "Plus lent", "Más lento" },
+    { "As on the console: about a quarter slower.", "Wie auf der Konsole: etwa ein Viertel langsamer.", "Come sulla console: circa un quarto più lento.", "Zoals op de console: ongeveer een kwart langzamer.", "Comme sur la console : environ un quart plus lent.", "Como en la consola: una cuarta parte más lento." },
+    { "Full speed", "Volles Tempo", "Piena velocità", "Volle snelheid", "Pleine vitesse", "Velocidad completa" },
+    { "As fast as straight on.", "So schnell wie geradeaus.", "Veloce come in linea retta.", "Net zo snel als rechtdoor.", "Aussi vite que tout droit.", "Tan rápido como en línea recta." },
 };
 const char* own_words(const std::string& en, int l) {
     static const std::map<std::string, size_t> all = [] { std::map<std::string, size_t> m; for (size_t i = 0; i < std::size(kWords); i++) m.emplace(kWords[i].en, i); return m; }(); const auto i = all.find(en); if (i == all.end()) return nullptr; const auto& w = kWords[i->second];

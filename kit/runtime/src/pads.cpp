@@ -119,6 +119,7 @@ static void read_port(u32 port, u32 setting, u16* b) {  // the console's order: 
         if (mask & bit && press[i] && !(guard_held & bit << 16 * (port & 1))) guard_seen |= bit; if (press[i] && (mask & bit || guard_held & bit << 16 * (port & 1))) { guard_held |= bit << 16 * (port & 1); press[i] = 0; } else guard_held &= ~(bit << 16 * (port & 1)); }
     if (port == (u32)std::max(first_port(), 0)) { double now = seconds(); if (sending && now >= send_until) sending = 0; else if (!sending) if ((sending = send_mask.exchange(0))) send_until = now + 0.07; for (u32 i = 0; i < 16; i++) if (sending >> i & 1) press[i] = 255; }
     if (tapped(port) == 2 && tap.input < 16) press[tap.input] = 255;
+    if (game.hands) game.hands(port, press, axis);
     memset(b, 0, VALUES * 2); for (u32 i = 0; i < 16; i++) if (press[i]) b[2 + (i >> 3)] |= (u16)(1 << (i & 7)); for (u32 i = 0; i < 4; i++) b[4 + i] = (u16)axis[i];
     if (setting & PRESS_ON) for (u32 i = 0; i < 12; i++) b[8 + i] = (u16)press[kPressure[i]];
     if (setting & SENSOR_ON) for (u32 i = 0; i < 4; i++) b[20 + i] = x.motion[i];

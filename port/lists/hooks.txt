@@ -20,3 +20,4 @@
 186568 ; the box with the messages for the missions' script, once a picture: the same
 1FD970 ; the camera of a player is ready: the photo mode writes its own over it, src/photo_game.cpp
 1F7EC0 ; draws the weapon and the hands, the same
+22EFA8 ; how fast this body walks, times this: src/walk.cpp
