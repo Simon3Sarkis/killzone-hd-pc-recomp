@@ -11,11 +11,13 @@
 // Everything runs on the one thread that reads the queue ("graphics"), apart from the window's own thread and what shaders.cpp may do in the background.
 // Numbers in registers and constants are in the host's byte order, memory is in the console's (big-endian).
 #pragma once
+#include <source_location>
 #include <atomic>
 #include <array>
 #include <cstdint>
 #include <memory>
 #include <span>
+#include <atomic>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -135,7 +137,7 @@ struct Device {
 };
 extern Device device;
 bool device_start(const Settings&);                                   // also opens the window (its own thread) unless settings.window is false. false: no usable Vulkan, already logged
-void device_stop();
+void device_stop(bool for_good = false);                              // for_good: the program ends right after; on an Intel card the emptied device is then left to Windows (surfaces.cpp says why)
 VkCommandBuffer commands();                                           // the buffer being recorded, outside vkCmdBeginRendering unless between render_begin and render_end
 u64 submit();                                                         // sends what is recorded; returns its number on the timeline
 void wait_done(u64 number); u64 last_done(); bool done_within(u64 number, u32 ms);      // done_within: from any thread
@@ -148,7 +150,9 @@ VkDeviceSize room_size(const Room&, VkDeviceSize bytes);              // how muc
 extern u64 handles_gone;                                              // counts views and buffers that were destroyed: a new one can have the same name
 void to_layout(Image&, VkImageLayout, VkPipelineStageFlags2, VkAccessFlags2);   // records a barrier if one is needed
 bool bind_targets(const State&, Bound& out);                          // finds or makes the images of the current surface registers; loads what the CPU wrote there before
-void render_begin(const Bound&); void render_end();                   // dynamic rendering, load and store. Copies end it by themselves
+extern std::atomic<u32> far_jump;                                    // shaders.cpp
+void step_mark(const std::string& what); void steps_frame();          // TMX_STEP_TIMES
+void render_begin(const Bound&); void render_end(std::source_location from = std::source_location::current()); extern char pass_why[96]; extern const u64* pass_counter;                   // dynamic rendering, load and store. Copies end it by themselves
 bool bind_texture(const State&, u32 unit, bool vertex, const TextureInfo&, VkDescriptorImageInfo& out, u32 components = 15);          // a render target when one lies there (also as another format or a part of it), else uploads. Layout as in `out`. components: those the program uses; a copy of the depth is not made again for a new stencil that nobody looks at
 void changed_by_cpu(Space, u32 offset, u32 bytes);                    // memory was written through the queue (inline transfers): images there are out of date
 void drawn(const Bound&);                                             // after draws and clears: these images are newer than memory
@@ -167,7 +171,10 @@ HWND window(); bool window_closed();
 void show_vsync(bool on);                                             // vertical sync from the next picture on, from any thread
 void whole_part(u32 w, u32 h, u32& to_w, u32& to_h);                   // the size of a part of the console's picture where the signs are drawn
 bool scene_light(VkImage&, u32& width, u32& height); void light_end(); extern bool light_target; bool light_is_side(const Image*); int light_step(const Bound&, VkImageView looked_at, Image*& target, VkDescriptorImageInfo& source); void light_stepped(int step, const Bound&, bool made); bool light_due(const Image* target); bool light_glow(VkImageView); void light_finish();      // light_scene.inc
+extern bool tiles_in_main;                                             // the game says so: its SPUs or its main processor work on pictures that the chip has left in tiles in main memory, so they must lie there in the console's order (surfaces.cpp)
+void main_tile(u32 number, u32 offset, u32 bytes, u32 pitch, u32 bank); u32 main_tile_place(u32 x, u32 y, u32 pitch, u32 bank);
 extern bool shadows_leave_nothing;                                    // the game says so (surfaces.cpp)
+extern u32 small_colours_stay;                                       // colours no wider than this (glow, blur) are not made larger than the console had them: surfaces.cpp
 inline bool strips_are_lost = false;                                   // a game that draws its scene a little narrower than its pictures are, to hold its rate, and puts pictures of many shapes into the same memory: what is left of the old one in the strips beside the new one is not saved (surfaces.cpp, crumbs). Only who draws there gets the strips so; a copy or a texture brings the right bytes. Saves a wait for the card each time; the bytes in the strips are then not those of the console
 extern bool scene_two_samples, scene_two_samples_ever; extern Image* scene_depth; extern float scene_view[8];      // a game whose scene is what goes into a target of 1280x720 with two samples a pixel says so; the depth picture of its scene, and the scale and offset of its viewport (VertexBlock) without the shift: rsx.cpp tells them (up_scene.inc)
 // A game whose scene goes into a plain picture of 1280x720 and which can say when it is complete (chip_scene_finished, on the drawing thread): everything into such a picture before that is the scene. Signs come on top of it, at full size, in the same place of the memory.
@@ -182,8 +189,9 @@ void fill_image(const Bound&, float& width, float& height);          // for them
 void size_whole(u32& width, u32& height); void size_now(u32& width, u32& height, u32& percent);                 // the pictures of the game as they are drawn now, and how much of the internal resolution that is: less than asked for when the card cannot do it
 // Another picture in the place of one of the game's textures: larger if you like, for signs that show the buttons of the player's controller. stand_in is asked on the graphics thread for a texture that was looked at anew; hash: of its content in the game's memory; blocks: its first level as the
 // card gets it (of formats with blocks: those), only there when it was just read, else null. Null: the game's own. The answer has to live on; `number` changes with the pixels. Whoever has a new answer counts stand_in_news up. Null when no game wants it
-struct StandIn { u32 width = 0, height = 0, number = 0; std::vector<u32> px; };      // red in the lowest byte, colours not multiplied by alpha
+struct StandIn { u32 width = 0, height = 0, number = 0; std::vector<u32> px; const StandIn* others[3] = {}; };      // others: for the second to fourth player of a split screen, as large as this one; null: the same for all      // red in the lowest byte, colours not multiplied by alpha
 extern const StandIn* (*stand_in)(const TextureInfo&, u64 hash, const u8* blocks); extern std::atomic<u32> stand_in_news;
+extern std::atomic<u32 (*)(const State&, const TextureInfo&)> stand_in_view;     // set while several players have a part of the screen each: whose this draw is, 0 to 3; asked for every texture that is bound, so it has to look at the texture first
 extern void (*size_refused)(u32 asked, u32 got, u32 width, u32 height);       // told once for each wish that does not fit, in per cent, on the graphics thread
 bool size_squeeze();                                                  // a picture of the present size got no memory: the next size is a smaller one. false: it is the smallest already
 bool window_picture(const Shown&, u32 width, u32 height, const char* png);       // for tests: what a window of that size would show, without what lies over it

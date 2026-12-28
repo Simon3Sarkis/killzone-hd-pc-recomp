@@ -188,17 +188,22 @@ LIB(cellSaveDataDelete2) {  // the console lists what can be deleted; here one q
 // ---- cellUserInfo: one user, number 1
 static const u64 USER_BUSY = 0xFFFFFFFF8002C301ull, USER_PARAM = 0xFFFFFFFF8002C303ull; static const u32 NO_USER = 0x8002C304;
 LIB(cellUserInfoGetList) { if (!A(0) && (A(1) || !A(2))) return USER_PARAM; if (A(0)) st32(m + A(0), 1); if (A(1)) { memset(m + A(1), 0, 64); st32(m + A(1), 1); } if (A(2)) st32(m + A(2), 1); return OK; }
+static u64 choose_user(Ppu& c, u32 title, u32 f, u32 user, bool known);
 static std::atomic<bool> second_here;                                  // the second player has signed in
 LIB(cellUserInfoGetStat) { if (A(0) == 2 && second_here) { if (A(1)) { st32(m + A(1), 2); put_text(A(1) + 4, "Player 2", 64); } return OK; } if (A(0) > 1) return (u64)(s64)(s32)NO_USER; if (A(1)) { st32(m + A(1), 1); put_text(A(1) + 4, "Player", 64); } return OK; }      // (number, 0 = who is signed in; { number, name[64] }*)
 LIB(cellUserInfoSelectUser_ListType) {  // ({ title*, cursor, 0 all users or 1 all but the one who is signed in, 0 }, callback, container, the game's own). Nobody is asked: there is one user for each player
-    const u32 s = A(0), f = A(1), user = A(3); if (!s || !f) return USER_PARAM; static u32 found; if (!found) found = library_memory.take(68, 16); memset(m + found, 0, 68); const bool two = second_user, none = !two && ld32(m + s + 8) == 1;
+    (void)c; const u32 s = A(0), f = A(1), user = A(3); if (!s || !f) return USER_PARAM; static u32 found; if (!found) found = library_memory.take(68, 16); memset(m + found, 0, 68); const bool two = second_user, none = !two && ld32(m + s + 8) == 1;
     if (two) second_here = true; if (!none) { st32(m + found, two ? 2 : 1); put_text(found + 4, two ? "Player 2" : "Player", 64); } at_check_callback([f, user, none](Ppu& c) { guest_call(c, f, { none ? (u64)(s64)(s32)NO_USER : 0ull, found, user }); }); return OK;
 }
 LIB(cellUserInfoSelectUser_SetList) {  // ({ title*, cursor, count, users*, 0 }, callback, container, the game's own): the callback gets result and { number, name[64] }
-    static std::atomic<u32> open; static u32 chosen; u32 s = A(0), f = A(1), user = A(3); if (!s || !f) return USER_PARAM; u32 n = std::min((u32)ld32(m + s + 8), 16u), list = (u32)ld32(m + s + 12); bool known = false; for (u32 i = 0; list && i < n; i++) known |= ld32(m + list + 4 * i) == 1;
+    u32 s = A(0), f = A(1); if (!s || !f) return USER_PARAM; u32 n = std::min((u32)ld32(m + s + 8), 16u), list = (u32)ld32(m + s + 12); bool known = false; for (u32 i = 0; list && i < n; i++) known |= ld32(m + list + 4 * i) == 1; return choose_user(c, (u32)ld32(m + s), f, A(3), known);
+}
+LIB(cellUserInfoEnableOverlay) { return OK; }                         // whether the list lies over the game's picture or takes the whole screen: ours always lies over it
+static u64 choose_user(Ppu& c, u32 title, u32 f, u32 user, bool known) {
+    static std::atomic<u32> open; static u32 chosen; u8* m = g;
     if (open && dialog_is_open(open)) return USER_BUSY; if (!chosen) chosen = library_memory.take(68, 16); memset(m + chosen, 0, 68);
     if (!known) { at_check_callback([f, user](Ppu& c) { guest_call(c, f, { (u64)(s64)(s32)NO_USER, chosen, user }); }); return OK; }
-    Dialog d; d.text = (ld32(m + s) ? string_at((u32)ld32(m + s), 256) : "Select a user.") + " Player"; d.buttons = Buttons::OK; d.can_cancel = true;
+    Dialog d; d.text = (title ? string_at(title, 256) : "Select a user.") + " Player"; d.buttons = Buttons::OK; d.can_cancel = true;
     open = dialog_open(d, [f, user](Ppu& c, Answer a, const std::u16string&) { bool yes = a != Answer::CANCEL; if (yes) { st32(g + chosen, 1); put_text(chosen + 4, "Player", 64); } guest_call(c, f, { yes ? 0ull : 1ull, chosen, user }); }); return OK;
 }
 }

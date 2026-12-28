@@ -16,6 +16,7 @@
 namespace tmx::rt {
 float wide_squeeze();                                                 // wide.cpp
 extern std::atomic<u64> shoulders_painted;                            // pointer.cpp
+namespace pace { u32 where(u32); }
 extern std::atomic<u32> language_known;                               // menus.cpp
 namespace {
 constexpr int K = 4;                                                  // our pictures have so many times as many pixels each way
@@ -34,7 +35,8 @@ struct Look { float narrow = 1;                             // of the drawn keyb
     bool moved() const { return at != kInPlace; } bool operator==(const Look&) const = default; };
 Look look_now() {
     const bool play = micros() - shoulders_painted < 300000;      // the page of the controls: its signs stand for what the buttons do in play
-    Look l; l.set = input::pictures(); if (l.set == input::KEYBOARD) l.narrow = wide_squeeze(); if (l.set != input::KEYBOARD) for (int i = 0; i < SIGNS; i++) { const int k = sign_of(input::stands_on(kButton[i])), c = input::pad_code(kButton[i]) - input::PAD_CODE; l.at[(size_t)i] = k >= 0 ? k : c >= 0 && c < 32 ? SIGNS + c : i; } if (l.set == input::PLAYSTATION) return l;
+    Look l; l.set = input::pictures(); if (l.set == input::KEYBOARD) l.narrow = wide_squeeze(); const bool menu = !play && pace::where(0) == input::IN_MENU;      // there the buttons keep their standard jobs (kit, menu_buttons)
+    if (l.set != input::KEYBOARD) for (int i = 0; i < SIGNS; i++) { const int k = sign_of(input::stands_on(kButton[i], menu)), c = input::pad_code(kButton[i], menu) - input::PAD_CODE; l.at[(size_t)i] = k >= 0 ? k : c >= 0 && c < 32 ? SIGNS + c : i; } if (l.set == input::PLAYSTATION) return l;
     if (l.set != input::KEYBOARD) { for (int i = 0; i < SIGNS; i++) if (kButton[i] != input::INPUTS) if (l.at[(size_t)i] < SIGNS) l.name[(size_t)i] = input::label(l.set, kButton[l.at[(size_t)i]]); return l; }
     for (int i = 0; i < SIGNS; i++) if (kButton[i] != input::INPUTS) l.key[(size_t)i] = play ? input::prompt_key(kButton[i], input::IN_AIM, input::CLASSIC) : input::prompt_key(kButton[i]);
     return l;

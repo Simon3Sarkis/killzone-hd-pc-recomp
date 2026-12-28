@@ -66,14 +66,16 @@ void light(uint32_t port, uint32_t rgb);                              // a colou
 // ---- pictures and names
 Pictures pictures(); Pictures pictures(uint32_t port);                // the set to show now: option "pictures", or the device used last. The first is for menus
 uint32_t pictures_changed();                                          // a number that grows when pictures(), a key or the meaning of a key has changed: draw again
-Input stands_on(Input);                                               // the button of the console's controller at whose place the player presses now for this one: R1 put on the right trigger = R2; INPUTS: at a place that the console's controller does not have (touchpad, paddles), pad_code says which. For signs in hints
-int pad_code(Input);                                                  // the player's button for it, PAD_CODE and on; 0: none
+Input stands_on(Input, bool menu = false);                                         // the button of the console's controller at whose place the player presses now for this one: R1 put on the right trigger = R2; INPUTS: at a place that the console's controller does not have (touchpad, paddles), pad_code says which. For signs in hints
+int pad_code(Input, bool menu = false);                                            // the player's button for it, PAD_CODE and on; 0: none
 const char* label(Pictures, Input);                                   // "Cross", "A", "B" ... (not KEYBOARD)
 std::string prompt(Input, uint32_t port = 0);                         // the name for a picture on the screen now: like label, or the key that does the job of this button here and in this scheme; empty = no key does it
 int prompt_key(Input, uint32_t port = 0); int prompt_key(Input, Where, Scheme);                             // the code of that key, 0 = none
 int prompt_key(Target);                                               // the first key of an action, for texts that say what the player does and not which button it is
 void pointing(bool clicks = false);                                   // a menu with a pointer is open: until a quarter of a second after the last call the mouse makes no steps in menus. clicks: its left button is no key there either, whoever knows what lies under the pointer asks clicks_seen()
 void menus_point_everywhere(bool on);                                  // every menu of this game has a pointer: then the mouse never makes steps in menus, also not in the moments when the pointer is hidden. Without it small moves add up until one is a step: a mouse that trembles kept clicking to the left in a list (26 December 2026)
+void seats_apart(bool on);                                            // two people, one at the keyboard: it has its place for itself, controllers take the others. Off (as at the start): the keyboard shares player 1 with a controller. For the game to say, as often as it likes, any thread
+uint32_t pads_there(); uint32_t presses_seen();                         // how many controllers there are; how often a key or mouse button was pressed so far
 uint32_t clicks_seen();                                               // how often the left button was pressed so far
 bool uses_mouse();                                                    // the mouse steers something now: no pointer on the picture
 bool take_mouse(uint32_t port, float& right, float& down);            // IN_AIM: the way of the mouse since the last call, in counts times the player's option; false = it did not move, or belongs to nobody here. What nobody takes for a tenth of a second is dropped
@@ -99,7 +101,7 @@ std::vector<Option> options();
 std::string get(const std::string& name); bool set(const std::string& name, const std::string& value);   // set: false = name or value not known, nothing is changed
 bool standard(const char* name, const char* value);                   // a game that wants another standard value than the layer has: once, before the settings are read (where own_keys is called). value has to live on
 std::string save(); void load(const std::string& text);               // "name = value" lines, those that differ from the standard; load ignores what it does not know
-const char* target_name(Target); const char* target_title(Target); std::vector<int> keys_of(Target, bool pad = false);
+bool key_held(Target);      /* a key or mouse button that the player has for it is down now, whatever the game is doing */ const char* target_name(Target); const char* target_title(Target); std::vector<int> keys_of(Target, bool pad = false);
 
 // ---- what a window of ours or a test puts in instead of Windows
 void feed_key(int code, bool down); void feed_mouse(int dx, int dy); void feed_wheel(int notches); void release_keys(); void test_keys();      // test_keys: what is fed counts although no window of ours is in front, for automatic runs. The real keyboard and mouse are not looked at for that

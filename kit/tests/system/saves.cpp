@@ -146,6 +146,7 @@ static void t_users(Ppu& c) {
     u32 n = mem(4), l = mem(64), now = mem(4); memset(g + l, 0xFF, 64); CHECK(L(cellUserInfoGetList, n, l, now) == 0 && rd(n) == 1 && rd(l) == 1 && rd(now) == 1); for (u32 i = 1; i < 16; i++) CHECK(rd(l + 4 * i) == 0); CHECK(L(cellUserInfoGetList, 0, l, now) == 0xFFFFFFFF8002C303ull && L(cellUserInfoGetList, 0, 0, now) == 0);
     u32 s = mem(20), f = native_descriptor(on_user); memset(g + s, 0, 20); st32(g + s, str("Who plays?")); st32(g + s + 8, 1); st32(g + s + 12, l); user_calls = 0; CHECK(L(cellUserInfoSelectUser_SetList, s, f, ~0u, 77) == 0 && user_calls == 0); CHECK(L(cellUserInfoSelectUser_SetList, s, f, ~0u, 77) == 0xFFFFFFFF8002C301ull);
     CHECK(pump_until(c, [] { return user_calls; }) && user_result == 0 && user_number == 1 && user_name == "Player" && user_own == 77); st32(g + s + 8, 0); CHECK(L(cellUserInfoSelectUser_SetList, s, f, ~0u, 78) == 0); pump(c); CHECK(user_calls == 2 && user_result == 0x8002C304 && user_own == 78);
+    { const u32 t = mem(16); st32(g + t, str("Who joins?")); st32(g + t + 4, ~0u); st32(g + t + 8, 0); st32(g + t + 12, 0); CHECK(!L(cellUserInfoEnableOverlay, 1)); CHECK(!L(cellUserInfoSelectUser_ListType, t, f, ~0u, 79) && user_calls == 2); CHECK(pump_until(c, [] { return user_calls == 3; }) && user_result == 0 && user_number == 1 && user_own == 79); st32(g + t + 8, 1); CHECK(!L(cellUserInfoSelectUser_ListType, t, f, ~0u, 80)); pump(c); CHECK(user_calls == 4 && user_result == 0x8002C304 && user_own == 80); }
 }
 
 // ---- trophies, with the game's own files

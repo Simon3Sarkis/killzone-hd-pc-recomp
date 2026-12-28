@@ -272,6 +272,10 @@ LIB(cellHttpSendRequest) { static bool told; if (!told) log("a request to a web 
 LIB(cellHttpRecvResponse) { if (A(3)) st32(m + A(3), 0); return web_trans(A(0), HTTP_NOT_SENT); }
 LIB(cellHttpResponseGetStatusCode) { return web_trans(A(0), HTTP_NOT_SENT); }
 LIB(cellHttpResponseGetContentLength) { return web_trans(A(0), HTTP_NOT_SENT); }
+LIB(cellHttpUtilEscapeUri) {  // (to*, room, from*, its length, length needed*): everything but letters, digits and - _ . ~ becomes %XX; both lengths with the 0 at the end
+    if (!A(2)) return HTTP_NO_STRING; std::string s; char x[4]; for (u32 i = 0, n = A(3); i < n && m[A(2) + i]; i++) { const u8 k = m[A(2) + i]; if (isalnum(k) || strchr("-_.~", k)) s += (char)k; else { snprintf(x, sizeof x, "%%%02X", k); s += x; } }
+    if (A(4)) st32(m + A(4), (u32)s.size() + 1); if (!A(0)) return OK; if (s.size() >= A(1)) return HTTP_INSUFFICIENT; memcpy(m + A(0), s.c_str(), s.size() + 1); return OK;
+}
 LIB(cellHttpUtilParseUri) {  // ({ scheme*, host*, user*, password*, path*, port, 0 }*, text*, pool*, its size, size needed*): the parts are texts in the pool; the port is 0 if the text names none
     if (!A(1)) return HTTP_NO_STRING; const std::string s = string_at(A(1), 4096); size_t k = s.find("://"); if (k == std::string::npos || !k) return HTTP_BAD_URI; const std::string scheme = s.substr(0, k); k += 3; const size_t slash = std::min(s.find('/', k), s.size()); std::string host = s.substr(k, slash - k), user, pass, path = s.substr(slash); u32 port = 0;
     if (size_t at = host.rfind('@'); at != std::string::npos) { user = host.substr(0, at); host = host.substr(at + 1); if (size_t c2 = user.find(':'); c2 != std::string::npos) { pass = user.substr(c2 + 1); user = user.substr(0, c2); } } if (size_t c2 = host.rfind(':'); c2 != std::string::npos) { port = (u32)atoi(host.c_str() + c2 + 1); host = host.substr(0, c2); } if (host.empty()) return HTTP_BAD_URI;

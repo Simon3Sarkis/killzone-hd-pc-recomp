@@ -52,6 +52,7 @@ struct GameFunctions {
 };
 inline constinit GameFunctions game;
 inline constinit bool second_user = false;          // saves.cpp: a second player on this PC signs in with a user of the console of their own (cellUserInfoSelectUser_ListType): number 2, "Player 2", saved games in home/00000002. Else there is only user 1
+inline constinit bool rear_alone = false;           // outputs.cpp, with mixes_surround: some sounds go to the rear speakers only (rain, wind, all that is behind the player), and with two speakers the game drops them. It hears "6" then at the least, and audio.cpp mixes the rear into the front
 inline constinit bool mixes_surround = false;       // outputs.cpp: the game mixes 5.1 or 7.1 itself (measured: LESSONS.md, "Surround sound"), so it is told how many speakers this PC has. Else it hears "2"
 inline constinit bool time_from_start = false;      // threads.cpp: the console's time base begins with the program (at 60 s), not with this PC. For a game that keeps its time as a float: after days it goes on in steps of 1/32 s, longer than a picture
 std::string what_the_game_brings(u32 taken_over);                       // brings.cpp: one line for the start of the log, so that a list or a function that got lost is seen. taken_over: functions of the table that the game has replaced

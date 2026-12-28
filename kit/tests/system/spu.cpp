@@ -11,6 +11,7 @@ static u32 entry(Spu& c, u8* ls, u32) { u32 me = word(c, 3); spu_body(c, ls, me)
 static SpuFn* const kTable[] = { entry }; static const u32 kRuns[][2] = { { 0x1000, 0x1004 } }; static SpuProgram program{ "native", 0, 0x1000, 0x1004, 0x1000, false, 0, 16, kTable, 0, 1, kRuns };
 static SpuFn* const kNone[2048] = {}; static const u32 kLarge[][2] = { { 0x7000, 0x7F00 }, { 0x8100, 0x9000 } }; static SpuProgram large{ "large", 0, 0x7000, 0x9000, 0x7000, false, 0, 0x2000, kNone, 0, 2, kLarge }; static const u32 kLong[][2] = { { 0x5000, 0x5400 } }, kShort[][2] = { { 0, 0x100 } }; static SpuProgram overlay{ "overlay", 0, 0x5000, 0x5400, 0x5000, false, 0, 0x400, kNone, 0, 1, kLong }, second{ "second", 1, 0, 0x100, 0, true, 0, 0x100, kNone, 0, 1, kShort };
 extern SpuProgram raw_first, raw_second;                               // raw_spu.cpp
+namespace tmx { extern bool (*spu_recognise)(Spu&, const u8*, u32); }
 namespace tmx { extern const SpuProgram* const kSpuList[] = { &program, &overlay, &second, &raw_first, &raw_second, &large }; extern const u32 kSpuProgramCount = 6; u32 spu_step(Spu& c, u8*, u32 pc) { spu_bad(c, pc, "nothing to interpret"); } }
 #ifdef TMX_SPU_MFC                                                   // what translated code does itself, and the way through the runtime, by turns
 static u32 in(Spu& c, u32 k) { c.at = 0x1000; return ++c.clock & 1 ? spu_in(c, c.ls, k) : spu_read_channel(c, c.ls, k); } static void out(Spu& c, u32 k, u32 x) { c.at = 0x1000; if (++c.clock % 3) spu_out(c, c.ls, k, x); else spu_write_channel(c, c.ls, k, x); }
@@ -191,7 +192,23 @@ static void spu_lost(Ppu& c) {
         take(a); change(a); CHECK(put(a) == 1); CHECK(told()); CHECK(!told()); take(a); CHECK(put(a) == 0); CHECK(!told()); CHECK(put(a) == 1); CHECK(!told());      // the last: there was no reservation, so none was lost
         take(a); change(a); take(b); CHECK(told()); take(a); CHECK(!told()); change(a); take(a); CHECK(told()); take(a); CHECK(!told()); take(a); CHECK(put(b) == 1); CHECK(!told()); out(c, 1, 0); });
 }
-static Test all_[] = { { "spulost", spu_lost }, { "spuarrivals", spu_arrivals }, { "flags", event_flags }, { "spumoves", spu_moves }, { "spulines", spu_lines }, { "spuwake", spu_wake<CONDITIONAL> }, { "spuplain", spu_wake<ALONE> }, { "spulooked", spu_wake<LOOKED> }, { "spuevents", spu_events }, { "spugroups", spu_groups }, { "spucode", spu_code }, { "spuinterrupts", spu_interrupts }, { "spucomputes", spu_computes }, { "shortwaits", short_waits }, { "mailboxes", mailboxes }, { "spukeeps", spu_keeps }, { "places", places } };
+// A program that may stand anywhere, which nobody saw come (it was part of a larger copy, or was put there by an SPU itself): known by its code, with its place; not when a word is other, not off the 16 bytes
+static void spu_found(Ppu& c_) {
+    run_group(c_, 1, [&](Spu& c, u8* ls, u32) {
+        auto there = [&](u32 at) { for (u32 i = 0; i < c.loaded_count; i++) if (c.loaded[i].program == &second) return c.loaded[i].bias == at && c.loaded[i].lo == at && c.loaded[i].hi == at + 0x100; return false; };
+        for (u32 at : { 0x9230u, 0x0u + 0x20010u, 0x3E000u }) for (u32 k = 0; k < 0x100; k += 0x34) { c.loaded_count = 0; memcpy(ls + at, g + second.guest, 0x100); CHECK(spu_recognise(c, ls, at + (k & ~3u))); CHECK(there(at)); memset(ls + at, 0, 0x100); }
+        c.loaded_count = 0; memcpy(ls + 0x9238, g + second.guest, 0x100); CHECK(!spu_recognise(c, ls, 0x9240)); CHECK(!c.loaded_count); memset(ls + 0x9200, 0, 0x200);
+        memcpy(ls + 0x9230, g + second.guest, 0x100); ls[0x9230 + 0x81] ^= 1; CHECK(!spu_recognise(c, ls, 0x9240)); CHECK(!c.loaded_count); memset(ls + 0x9200, 0, 0x200); CHECK(!spu_recognise(c, ls, 0x9240));
+    });
+}
+// a line is read as it stood at one moment, also while plain stores change it: of two words the one that is always written first is never the older one
+static void spu_whole(Ppu& c) {
+    u32 line = mem(128); std::atomic<bool> stop_{ false }; std::atomic<u32> changes{ 0 }, torn{ 0 };
+    run_group(c, 2, [&](Spu& c, u8* ls, u32 me) { const u32 at = 0x4000 + me * 0x100; u32 last = 0; for (u32 i = 0; i < 2000000 && !stop_; i++) { mfc(c, 0xD0, at, line, 128); in(c, 27); const u32 first = (u32)ld32(ls + at + 0x10), then = (u32)ld32(ls + at + 0x70); if ((s32)(then - first) > 0) torn++; if (then != last) { changes++; last = then; } } stop_ = true; },      // whoever is ready first ends it for all: a line that nobody changes any more puts its reader to sleep
+        [&] { for (u32 k = 1; !stop_; k++) { st32(g + line + 0x10, k); _ReadWriteBarrier(); st32(g + line + 0x70, k); for (int i = 0; i < 30; i++) _mm_pause(); } });
+    printf("  a line that changes under the reader: %u changes seen, %u times half of one\n", changes.load(), torn.load()); CHECK(changes > 1000); CHECK(!torn);
+}
+static Test all_[] = { { "spufound", spu_found }, { "spulost", spu_lost }, { "spuarrivals", spu_arrivals }, { "flags", event_flags }, { "spumoves", spu_moves }, { "spulines", spu_lines }, { "spuwhole", spu_whole }, { "spuwake", spu_wake<CONDITIONAL> }, { "spuplain", spu_wake<ALONE> }, { "spulooked", spu_wake<LOOKED> }, { "spuevents", spu_events }, { "spugroups", spu_groups }, { "spucode", spu_code }, { "spuinterrupts", spu_interrupts }, { "spucomputes", spu_computes }, { "shortwaits", short_waits }, { "mailboxes", mailboxes }, { "spukeeps", spu_keeps }, { "places", places } };
 // signals that are sent before the group starts are there when its programs ask, one with the value 0 too; what nobody read is gone when the group starts again
 static void spu_early_signal(Ppu& c) {
     std::vector<u32> id; u32 o = group(c, 2, &id), r = mem(16), round = 0; spu_body = [&](Spu& c, u8*, u32 me) { if (round) { CHECK(!count(c, 3) && !count(c, 4)); return; } CHECK(count(c, 3) == 1 && count(c, 4) == 1); if (count(c, 3)) CHECK(in(c, 3) == me); };

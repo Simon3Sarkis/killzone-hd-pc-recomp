@@ -7,6 +7,7 @@
 // - A raw SPU is a SpuThread without a group: the PPU works it by hand, through registers. Its local store is guest memory at E0000000 + number * 100000, see "raw SPUs" below.
 // - A waiting SPU looks for a moment, rests for a while (waits.h), then sleeps on `poke`. Conditional stores and transfers into the line wake it; a plain PPU store is seen within 1 ms.
 #include <map>
+#include <unordered_map>
 #include <array>
 #include <tmx/spu.h>
 #include "game.h"
@@ -103,13 +104,20 @@ void lines_looked_at() {
 // Who sleeps on a line says so first and looks at the line once more then; who writes must have written before looking for sleepers. The fence for that stands here, 10 ns for a transfer. At the sleeper FlushProcessWriteBuffers, which interrupts every core of the PC each time, stays until the fences alone have been reviewed: TMX_FLUSH=0 leaves it out (no difference in speed was measured)
 TM_INLINE void changed(u32 ea, u32 size) { if (!flush_way) _mm_mfence(); if (line_sleepers.load(std::memory_order_relaxed)) line_changed(ea, size); }
 TM_INLINE void copy_line(u8* to, const u8* from) { for (u32 i = 0; i < 128; i += 16) _mm_store_si128((V*)(to + i), _mm_load_si128((const V*)(from + i))); }
-static u32 read_line(u32 ea, u8* to) { for (;;) { u32 v = line_read(ea); copy_line(to, g + ea); _ReadWriteBarrier(); if (*(volatile u32*)&line_version(ea) == v) return v; } }
+// All 128 bytes as they stood at one moment, as an SPU gets them. The number tells of conditional stores only; a plain store that comes during the copy is seen by looking again: whoever stores first an address and then a count must not be read as the new count with the old address. Not seen: a value that changes and changes back, and another SPU's plain PUT of the line that stands still between both looks
+static u32 read_line(u32 ea, u8* to) { for (;;) { u32 v = line_read(ea); copy_line(to, g + ea); _ReadWriteBarrier(); if (!same_line(g + ea, to)) continue; _ReadWriteBarrier(); if (*(volatile u32*)&line_version(ea) == v) return v; } }
 static bool line_lost(SpuThread& t) { return *(volatile u32*)&line_version(t.line) != t.version || !same_line(g + t.line, t.kept); }
+// Gates in a line that an SPU writes in one piece (PUTLLC, PUTLLUC): the line counts as there at once on the console, here it comes in pieces of 16 bytes. The pieces with a gate go last, the first gate last of all, or the reader is through while the rest is still old. For plain transfers: put_behind_gate. A bit for each piece
+static u32 gates(u32 ea) {
+    const u32 word = shut_gate(ea); if (!word) return 0; const V swap = _mm_setr_epi8(3, 2, 1, 0, 7, 6, 5, 4, 11, 10, 9, 8, 15, 14, 13, 12), first = _mm_setr_epi32(0, 4, 8, 12); u32 r = 0;
+    for (u32 i = 0; i < 128; i += 16) r |= (u32)(_mm_movemask_epi8(_mm_cmpeq_epi32(_mm_shuffle_epi8(_mm_load_si128((const V*)(g + ea + i)), swap), _mm_add_epi32(_mm_set1_epi32((int)(word + i)), first))) != 0) << (i >> 4); return r;
+}
 static bool put_conditional(SpuThread& t, u32 ea, const u8* from) {
     if (!t.reserved || t.line != ea) return false; volatile LONG* line = (volatile LONG*)&line_version(ea); u32 v = t.version;
     if (InterlockedCompareExchange(line, (LONG)(v | 1), (LONG)v) != (LONG)v) return false;
     if (!same_line(g + ea, t.kept)) { InterlockedExchange(line, (LONG)v); return false; }
-    for (u32 i = 0; i < 128; i += 16) {
+    const u32 gate = gates(ea); for (u32 k = 0; k < 16; k++) {
+        const u32 at = k < 8 ? k : 15 - k, i = at * 16; if ((gate >> at & 1) != k >> 3) continue;
         V was = _mm_load_si128((const V*)(t.kept + i)), now = _mm_loadu_si128((const V*)(from + i)), stays = _mm_cmpeq_epi8(was, now); if (_mm_movemask_epi8(stays) == 0xFFFF) continue;
         alignas(16) s64 cur[2]; _mm_store_si128((V*)cur, was);
         for (;;) {                                                    // bytes that are not what they were belong to a plain store that came just now: they win
@@ -121,7 +129,8 @@ static bool put_conditional(SpuThread& t, u32 ea, const u8* from) {
 }
 static void put_always(u32 ea, const u8* from) {
     volatile LONG* line = (volatile LONG*)&line_version(ea); u32 v; do v = line_read(ea); while (InterlockedCompareExchange(line, (LONG)(v | 1), (LONG)v) != (LONG)v);
-    copy_line(g + ea, from); InterlockedExchange(line, (LONG)(v + 2));
+    if (const u32 gate = gates(ea)) [[unlikely]] { for (u32 k = 0; k < 16; k++) { const u32 at = k < 8 ? k : 15 - k; if ((gate >> at & 1) == k >> 3) { _ReadWriteBarrier(); _mm_store_si128((V*)(g + ea + at * 16), _mm_loadu_si128((const V*)(from + at * 16))); } } } else copy_line(g + ea, from);
+    InterlockedExchange(line, (LONG)(v + 2));
 }
 
 // ---- which translated program is in local store. Known by where its bytes come from; whatever overwrites other code makes that code unknown,
@@ -158,7 +167,11 @@ static bool recognise(Spu& c, const u8* ls, u32 pc) {
         u32 from = pc, to = pc + 4; while (from > lo) { const u32 n = std::min(from - lo, 64u); if (!equal(from - n, from)) break; from -= n; } while (to < hi) { const u32 n = std::min(hi - to, 64u); if (!equal(to, to + n)) break; to += n; }
         if (to - from < 256 && to - from < hi - lo) return false; spu_load(c, &q, bias, from, to); map_code(*(SpuThread*)((u8*)&c - offsetof(SpuThread, c))); return true; };
     for (u32 i = 0; i < kSpuProgramCount; i++) if (images[i].size && kSpuList[i]->guest && !kSpuList[i]->relocatable && same(*kSpuList[i], g + images[i].begin, 0)) return true;
-    std::array<u64, 2> x; memcpy(&x, ls + (pc & ~15u), 16); for (Wanderer& w : wanderers) if (auto i = w.at.find(x); i != w.at.end()) { const SpuProgram& q = *kSpuList[w.number]; if ((pc & ~15u) >= i->second + (q.lo & 15) && same(q, w.code.data(), (pc & ~15u) - i->second - q.lo)) return true; }
+    std::array<u64, 2> x; memcpy(&x, ls + (pc & ~15u), 16);
+    // One that may stand anywhere and came along in a larger copy (a job's whole room, put back): every 16 bytes of those programs in a table, made at the first question
+    static const auto& moved = *[] { auto& t = *new std::unordered_multimap<u64, std::pair<u32, u32>>; for (u32 i = 0; i < kSpuProgramCount; i++) if (images[i].size && kSpuList[i]->guest && kSpuList[i]->relocatable) for (u32 k = 0; k + 16 <= images[i].size; k += 16) { std::array<u64, 2> b; memcpy(&b, g + images[i].begin + k, 16); if (b[0] | b[1]) t.emplace(b[0] * 0x9E3779B97F4A7C15 ^ b[1], std::pair{ i, k }); } return &t; }();
+    if (x[0] | x[1]) { auto [i, end] = moved.equal_range(x[0] * 0x9E3779B97F4A7C15 ^ x[1]); for (; i != end; ++i) { const SpuProgram& q = *kSpuList[i->second.first]; const u32 bias = (pc & ~15u) - i->second.second - q.lo; if ((pc & ~15u) >= i->second.second && !(bias & 15) && same(q, g + images[i->second.first].begin, bias)) return true; } }
+    for (Wanderer& w : wanderers) if (auto i = w.at.find(x); i != w.at.end()) { const SpuProgram& q = *kSpuList[w.number]; if ((pc & ~15u) >= i->second + (q.lo & 15) && same(q, w.code.data(), (pc & ~15u) - i->second - q.lo)) return true; }
     return false;
 }
 static u32 image_of(u32 ea, u32 size) {                                // the one program whose code can lie there, ~0: several can, or none does
@@ -191,8 +204,20 @@ static void code_arrives(SpuThread& t, u32 at, u32 ea, u32 size) {    // before 
 static struct Watch { std::vector<std::pair<u32, u32>> at; std::atomic<u32> told{ 0 }; Watch() { for (const char* s = getenv("TMX_WATCH"); s && *s;) { char* e; u32 a = (u32)strtoul(s, &e, 16), n = *e == ':' ? (u32)strtoul(e + 1, &e, 16) : 4; at.push_back({ a, n }); s = *e == ',' ? e + 1 : e; if (*e && *e != ',') break; } } } watch;
 extern const bool watching; const bool watching = !watch.at.empty();                              // threads.cpp asks for the conditional stores of the game's threads
 void watched_store(u32 ea, u32 n, u64 x, bool ok, u32 lr) { for (auto [a, k] : watch.at) if (ea < a + k && a < ea + n && watch.told++ < 100000) log("watch %X: %s %llX at %X, link %X", a, ok ? "the thread stores" : "the thread could not store", x, ea, lr); }
+// TMX_WATCH_KEEP=87:FOLDER: from this second on the first 12 of these accesses also leave the SPU's whole memory and registers there (spu_keep). Parts of the game are in these files: never pass them on
+static void keep_at_watch(SpuThread& t, const char* what) {
+    static const char* const e = getenv("TMX_WATCH_KEEP"); static const double from = e ? atof(e) : 0; static const char* const folder = e && strchr(e, ':') ? strchr(e, ':') + 1 : nullptr; static std::atomic<u32> kept; if (!folder || seconds() < from) return;
+    const u32 k = kept++; if (k < 12) { char name[320]; snprintf(name, sizeof name, "%s/ls_%02u_%c_%X.bin", folder, k, *what, t.c.at); spu_keep(t.ls, t.c.r, name); }
+}
 static void watched(SpuThread& t, const char* what, u32 ea, u32 n) {
-    for (auto [a, k] : watch.at) if (ea < a + k && a < ea + n && watch.told++ < 100000) { std::string w; char b[16]; for (u32 i = a & ~3u; i < a + k && i < (a & ~3u) + 64; i += 4) { snprintf(b, sizeof b, " %08X", (u32)ld32(g + i)); w += b; } log("watch %X: %s %s %X, %X bytes (at %X):%s", a, t.name, what, ea, n, t.c.at, w.c_str()); }
+    for (auto [a, k] : watch.at) if (ea < a + k && a < ea + n && watch.told++ < 100000) { std::string w; char b[16]; for (u32 i = a & ~3u; i < a + k && i < (a & ~3u) + 64; i += 4) { snprintf(b, sizeof b, " %08X", (u32)ld32(g + i)); w += b; } { static const bool names = getenv("TMX_WATCH_CODE") != nullptr; if (names) { w += " | code:"; for (u32 k = 0; k < t.c.loaded_count; k++) { const auto& l = t.c.loaded[k]; char q[96]; snprintf(q, sizeof q, " %s@%X-%X/%llu", l.program->name, l.lo, l.hi, (unsigned long long)(t.c.clock - l.used)); w += q; } } log("watch %X: %s %s %X, %X bytes (at %X):%s", a, t.name, what, ea, n, t.c.at, w.c_str()); keep_at_watch(t, what); } }
+}
+// TMX_PUTS=FILE (tests): where the programs of the SPUs write to in main memory: program, first and last address of each stretch (pieces nearer than 4 KB are one), how often, bytes. Written every 5 s
+static struct Puts { const char* to = getenv("TMX_PUTS"); SRWLOCK m = SRWLOCK_INIT; std::map<std::pair<const char*, u32>, std::pair<u32, u64>> pages; u64 next = 0; } puts_;
+static void put_seen(SpuThread& t, u32 ea, u32 n) {
+    const char* name = "?"; for (u32 k = 0; k < t.c.loaded_count; k++) { auto& l = t.c.loaded[k]; if (t.c.at >= l.lo && t.c.at < l.hi) name = l.program->name; }
+    AcquireSRWLockExclusive(&puts_.m); auto& p = puts_.pages[{ name, ea >> 12 }]; p.first++; p.second += n; if (const u64 now = micros(); now > puts_.next) { puts_.next = now + 5000000; if (FILE* f = fopen(puts_.to, "w")) { const char* was = nullptr; u32 a = 0, e = 0, c = 0; u64 z = 0; auto out = [&] { if (was) fprintf(f, "%s %X %X %u %llu\n", was, a << 12, (e + 1 << 12) - 1, c, z); };
+        for (auto& [k, v] : puts_.pages) { if (k.first != was || k.second > e + 1) { out(); was = k.first; a = k.second; c = 0; z = 0; } e = k.second; c += v.first; z += v.second; } out(); fclose(f); } } ReleaseSRWLockExclusive(&puts_.m);
 }
 #define WATCH(...) do { if (!watch.at.empty()) [[unlikely]] watched(__VA_ARGS__); } while (0)
 
@@ -239,7 +264,7 @@ static void transfer(SpuThread& t, bool put, u32 lsa, u32 eah, u32 ea, u32 n) {
         if (put && maps_code(o_, o, n)) { static std::atomic<bool> told; if (!told.exchange(true)) log("%s writes %X bytes over code of %s, at %X", t.name, n, o_.name, o); }
         if (put) copy(there, t.ls + lsa, n); else copy(t.ls + lsa, there, n); return;
     }
-    if (put) { if (!(n >= 16 && !(ea & 15) && put_behind_gate(t.ls + lsa, ea, n))) copy(there, t.ls + lsa, n); _ReadWriteBarrier(); WATCH(t, "writes", ea, n); changed(ea, n); } else {
+    if (put) { if (!(n >= 16 && !(ea & 15) && put_behind_gate(t.ls + lsa, ea, n))) copy(there, t.ls + lsa, n); _ReadWriteBarrier(); WATCH(t, "writes", ea, n); if (puts_.to) [[unlikely]] put_seen(t, ea, n); changed(ea, n); } else {
 #ifdef TMX_LOOK_ALWAYS                                                // for the test "spuarrivals": without the maps the same must come out
         code_arrives(t, lsa, ea, n);
 #else

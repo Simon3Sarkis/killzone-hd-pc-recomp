@@ -6,6 +6,7 @@
 #include "input_double.h"
 #include "input_leader.h"
 #include "input_teach.h"
+#include <array>
 #include <windows.h>
 #include <algorithm>
 #include <cmath>
@@ -13,7 +14,10 @@
 #include <cstring>
 namespace tmx::input {
 extern SRWLOCK lock;                                                  // guards everything below
-struct Lock { Lock() { AcquireSRWLockExclusive(&lock); } ~Lock() { ReleaseSRWLockExclusive(&lock); } };
+// A thread that has it already may take it once more. The game is asked where its players are with the lock held (key_event, uses of where_of), and what a game does there may ask back (key_held): a lock of Windows
+// that is taken twice by one thread waits for ever. Seen in a review, 27 December 2026: mouse moved, then a key: the game stood still for good
+inline thread_local int lock_depth = 0;
+struct Lock { Lock() { if (!lock_depth++) AcquireSRWLockExclusive(&lock); } ~Lock() { if (!--lock_depth) ReleaseSRWLockExclusive(&lock); } Lock(const Lock&) = delete; Lock& operator=(const Lock&) = delete; };
 constexpr int PAD_CODES = CODES - PAD_CODE;                           // SDL's buttons by number, then the two triggers
 
 struct Slot {                                                         // a controller of Windows. The thread writes what it does, read() takes it
@@ -30,11 +34,12 @@ extern KeyState keys;
 
 struct Config {                                                       // the options in the form they are used in
     int pictures = -1, keyboard_port = 0; bool keyboard_shares = true, background = false;
-    int rumble = 100, trigger_motors = 0, adaptive = 0, haptics = 0, haptics_strength = 100, light = -1, dead_zone = 0, trigger_zone = 12; bool direct_sticks = false, nintendo_labels = false, swap_sticks = false, motion = true, pressure = true; int ps3_driver = 2, poll = 4;
+    int rumble = 100, trigger_motors = 0, adaptive = 0, haptics = 0, haptics_strength = 100, light = -1, dead_zone = 0, trigger_zone = 12; bool direct_sticks = false, nintendo_labels = false, swap_sticks = false, menu_fixed = true, motion = true, pressure = true; int ps3_driver = 2, poll = 4;
     int mouse_car = 1, mouse_menu = 1, steer_ramp = 100; float mouse_speed = 100; bool invert_y = false;
     std::vector<int> key[TARGETS], pad[TARGETS];
 };
 extern Config config; extern uint32_t config_version;
+const std::vector<int>& pad_keys(int target, bool menu);             // the controller buttons for it: in menus the standard ones, whatever the player has changed for the game (option menu_buttons)
 void config_init(); extern const OwnKey* own; bool used_here(int target);   // own: the game's own keys, else null; used_here: this action exists in this game
 
 void leads(int slot, double t); extern Leader leader;                 // with the lock held

@@ -531,6 +531,29 @@
       }
     },
     {
+      "id": "crosshair_shake",
+      "label": "Crosshair shake",
+      "help": "The crosshair jumps with every shot. For one player.",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "picture/crosshair_shake": "0"
+          }
+        },
+        {
+          "label": "On (original)",
+          "set": {
+            "picture/crosshair_shake": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "picture/crosshair_shake": "1"
+      }
+    },
+    {
       "id": "crosshair_size",
       "label": "Crosshair size",
       "help": "The circle in the middle of the picture. For one player.",
@@ -2254,6 +2277,29 @@
       ],
       "defaults": {
         "controls/nintendo_labels": "off"
+      }
+    },
+    {
+      "id": "menu_buttons",
+      "label": "Menu buttons",
+      "help": "What the controller buttons do in menus after you have changed them for the game.",
+      "group": "Controls",
+      "choices": [
+        {
+          "label": "Always the same",
+          "set": {
+            "controls/menu_buttons": "on"
+          }
+        },
+        {
+          "label": "As changed",
+          "set": {
+            "controls/menu_buttons": "off"
+          }
+        }
+      ],
+      "defaults": {
+        "controls/menu_buttons": "on"
       }
     },
     {

@@ -9,7 +9,8 @@
 #include "upscale_menu.h"
 #include "trophies_page.h"
 #include "new_version_menu.h"
-namespace tmx::rt { const char* own_case(const std::string& loud, int language); }      // words.cpp
+namespace tmx::rt {
+namespace pace { bool just_now(); } const char* own_case(const std::string& loud, int language); }      // words.cpp
 #include "menu_texts.h"
 #include "pads.h"
 #include "rt.h"
@@ -192,7 +193,7 @@ void text(Ppu& c, u8* m) {
     if (!strncmp(t + 3, "exit", 4)) { log("menus: exit to desktop"); leave(); } c.r[3] = 0;
 }
 // after game.cpp in the alphabet, as letters.cpp
-void (*ready_was)(); void ready() { if (ready_was) ready_was(); game.paused = [] { return paused_at && micros() - paused_at < 300000; }; game.in_play = [] { return game.where && game.where(0) != (u32)input::IN_MENU && !photo_there(); };      /* the photo mode stands still by itself, and START would end it */ auto hook = [](u32 at, Fn* f, Fn*& was) { Fn*& x = g_code[(at - g_code_begin) / 4]; was = x; x = f; }; hook(0x70348, run, run_was); hook(0x7043C, text, text_was); }
+void (*ready_was)(); void ready() { if (ready_was) ready_was(); game.paused = [] { return paused_at && micros() - paused_at < 300000; }; game.in_play = [] { return pace::just_now() && !photo_there(); };      /* the photo mode stands still by itself, and START would end it */ auto hook = [](u32 at, Fn* f, Fn*& was) { Fn*& x = g_code[(at - g_code_begin) / 4]; was = x; x = f; }; hook(0x70348, run, run_was); hook(0x7043C, text, text_was); }
 [[maybe_unused]] const bool on = [] { ready_was = game.code_ready; game.code_ready = ready; return true; }();
 }
 void our_texts_speak() { speak_as_the_game(); }

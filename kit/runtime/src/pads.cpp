@@ -67,9 +67,11 @@ static void read_text() {
 // What the game sends back to its triggers stands in the log. The window counts as in front.
 static const char* const plug_text = getenv("TMX_PLUG");
 static void plug(u32 port) {
-    static const int kCode[16] = { 4, 7, 8, 6, 11, 14, 12, 13, -1, -2, 9, 10, 3, 1, 0, 2 }; SetThreadDescription(GetCurrentThread(), L"pretended controller"); const u32 id = input::pretend(input::DUALSENSE); if (!id) { log("TMX_PLUG: no pretended controller"); return; }
+    static const int kCode[16] = { 4, 7, 8, 6, 11, 14, 12, 13, -1, -2, 9, 10, 3, 1, 0, 2 }; SetThreadDescription(GetCurrentThread(), L"pretended controller"); u32 id = input::pretend(input::DUALSENSE); if (!id) { log("TMX_PLUG: no pretended controller"); return; }
     std::vector<Press> own; { Lock l; std::swap(own, presses); add_presses(plug_text, 0); std::swap(own, presses); } std::erase_if(own, [&](const Press& x) { return x.port != port; }); u32 was = 0; u8 gave[16]{}; u32 effects = 0; std::string told;
+    float away = 0, back = 0; u32 whose = 0; if (const char* e = getenv("TMX_PLUG_AWAY")) sscanf(e, "%u:%f:%f", &whose, &away, &back);      // "2:60:66": the second player's falls asleep at 60 s and is there again at 66 s, as one without a cable does
     for (;; Sleep(4)) {
+        if (whose == port + 1 && back > away && seconds() > away) { input::pretend_gone(id); while (seconds() < back) Sleep(4); id = input::pretend(input::DUALSENSE); away = back = 0; was = 0; std::fill(std::begin(gave), std::end(gave), (u8)0); if (!id) return; }
         const double now = seconds(); u32 is = 0; u8 give[16]{}; for (auto& x : own) if (now >= x.from && now < x.to) { is |= 1u << x.input; if (x.input < 16) give[x.input] = (u8)(x.percent * 255 / 100); }
         for (u32 i = 0; i < 16; i++) if (give[i] != gave[i]) input::pretend_button(id, kCode[i] < 0 ? input::PAD_L2 + (kCode[i] == -2) : input::PAD_CODE + kCode[i], gave[i] = give[i]);
         for (u32 a = 0; a < 4; a++) if ((is ^ was) >> (16 + 2 * a) & 3) input::pretend_stick(id, (int)a, is >> (16 + 2 * a) & 1 ? -32768 : is >> (17 + 2 * a) & 1 ? 32767 : 0); was = is;

@@ -211,7 +211,7 @@ void sound_set(bool on) {                                             // [sound]
 }
 static bool wanted() { char b[8]; return !(GetEnvironmentVariableA("TMX_SOUND", b, sizeof b) == 1 && *b == '0'); }
 // TMX_SOUND_CHANNELS=2|6|8 (tests): as if this PC had so many speakers, whatever the device has
-static u32 channels_asked() { static const u32 n = [] { const char* e = getenv("TMX_SOUND_CHANNELS"); const int x = e ? atoi(e) : 0; return x == 2 || x == 6 || x == 8 ? (u32)x : 0u; }(); return n; }
+static u32 channels_asked() { static const u32 n = [] { const char* e = getenv("TMX_SOUND_CHANNELS"); int x = e ? atoi(e) : 0; if (const char* s = getenv("TMX_SPEAKERS"); !x && s) x = !strcmp(s, "stereo") ? 2 : !strcmp(s, "5.1") ? 6 : !strcmp(s, "7.1") ? 8 : 0;      /* the player's setting [sound] speakers */ return x == 2 || x == 6 || x == 8 ? (u32)x : 0u; }(); return n; }
 #ifndef _WIN32
 u32 sound_channels() { if (const u32 n = channels_asked()) return n; static const u32 count = [] { u32 n = wanted() ? device_channels() : 0; return n >= 8 ? 8u : n >= 6 ? 6u : 2u; }(); return count; }
 #else

@@ -20,16 +20,17 @@
 #include <span>
 #include <string>
 namespace tmx::rt {
-namespace pace { u32 where(u32); bool plays(u32 port); }
+namespace pace { u32 where(u32); bool plays(u32 port); extern std::atomic<u32> pictures_made; }
 namespace comfort { bool set(const std::string& name, const std::string& value); } namespace walk { bool set(const std::string& value); }
 extern std::atomic<float> picture_shape, window_shape;                 // surfaces.cpp, width / height: what it makes of the game's picture (0: as it comes), and the window it shows it in
 namespace {
 constexpr float k169 = 16 / 9.f; constexpr u32 kAngle = 0x82872C, kWeapon = 0x1F7EB8;
 struct Asked { float shape = k169, more = 1, weapon = 0; bool edges = true; };    // shape 0: as the window. weapon 0: as wide as the view
-std::mutex asking; Asked asked; std::atomic<bool> edges; std::atomic<float> squeeze{ 1 }, across{ 1 }, more{ 1 }, hud_size{ 1 }, cross_size{ 1 }; std::atomic<u32> flips; u32 film_at = ~0u - 9; Fn *players_was, *scene_was, *third_was;
+std::mutex asking; Asked asked; std::atomic<bool> edges; std::atomic<float> squeeze{ 1 }, across{ 1 }, more{ 1 }, hud_size{ 1 }, cross_size{ 1 }; std::atomic<bool> cross_still{ false }; std::atomic<u32> flips; u32 film_at = ~0u - 9; Fn *players_was, *scene_was, *third_was;
 bool understand(Asked& a, const std::string& name, const std::string& v) {
     if (name == "fov") { char* e; float x = strtof(v.c_str(), &e); if (e == v.c_str() || !(x >= 0.5f && x <= 2)) return false; a.more = x; return true; }
     if (name == "fov_weapon") { if (v == "auto") { a.weapon = 0; return true; } char* e; float x = strtof(v.c_str(), &e); if (e == v.c_str() || !(x >= 0.5f && x <= 2)) return false; a.weapon = x; return true; }
+    if (name == "crosshair_shake") { if (v != "0" && v != "1") return false; cross_still = v == "0"; return true; }
     if (name == "hud_size" || name == "crosshair_size") { char* e; float x = strtof(v.c_str(), &e); if (e == v.c_str() || !(x >= 0.25f && x <= 2)) return false; (name == "hud_size" ? hud_size : cross_size) = x; return true; }
     if (name == "hud") { if (v != "centre" && v != "edges") return false; a.edges = v == "edges"; return true; }
     if (name != "aspect") return false; if (v == "auto") { a.shape = 0; return true; } float x = 0, y = 0; if (sscanf(v.c_str(), "%f:%f", &x, &y) != 2 || !(x > 0 && y > 0)) return false; a.shape = std::clamp(x / y, 4 / 3.f, 5.f); return true;
@@ -73,11 +74,12 @@ gpu::Flat place(const gpu::State& s, u32 primitive, std::span<const u32> words, 
     if (x0 <= 0.004f && x1 > 0.02f) return { ((1 - k) / 2 + k * x1) / x1, 0 }; if (x1 >= 0.996f && x0 < 0.98f) { const float to = 1 - ((1 - k) / 2 + k * x0), part = to / (1 - x0); return { part, 1 - part }; }      // what hangs at an edge of the picture still does
     return middle;
 }
-// Signs of another size ([picture] hud_size, crosshair_size), only while the first player plays alone. The crosshair: small, in the very middle; it grows round the middle. Life and ammunition: at the bottom, painted in one draw, so its left half grows out of the left corner and its right half out of the right one
+// Signs of another size ([picture] hud_size, crosshair_size), only while the first player plays alone. The crosshair: small, in the very middle; it grows round its own middle, which jumps up with every shot (at most seen: 22 of 720 lines; the bullets still go to the middle of the picture). crosshair_shake 0: it stays there. Two signs, 120 x 90 and 60 x 45. Life and ammunition: at the bottom, painted in one draw, so its left half grows out of the left corner and its right half out of the right one
 gpu::Flat sized(gpu::Flat f, const gpu::State& s, u32 primitive, std::span<const u32> words) {
-    const float cross = cross_size.load(std::memory_order_relaxed), size = hud_size.load(std::memory_order_relaxed); if ((cross == 1 && size == 1) || primitive != 5 || s(0x200) >> 16 != 1280 || s(0x204) >> 16 != 720 || f.alone || !sheet_of(s) || pace::where(0) != input::IN_AIM || pace::plays(1)) return f;
+    const float cross = cross_size.load(std::memory_order_relaxed), size = hud_size.load(std::memory_order_relaxed); const bool still = cross_still.load(std::memory_order_relaxed); if ((cross == 1 && size == 1 && !still) || primitive != 5 || s(0x200) >> 16 != 1280 || s(0x204) >> 16 != 720 || f.alone || !sheet_of(s) || pace::where(0) != input::IN_AIM || pace::plays(1)) return f;
     const bool letters = (s(0x1A04) >> 8 & 0xFFF) == 0x1A1; float x0, x1, y0, y1; corners(s, words, letters, x0, x1, y0, y1); if (!(x1 > x0)) return f;
-    if (cross != 1 && !letters && std::fabs(x0 + x1 - 1) < 0.02f && std::fabs(y0 + y1 - 1) < 0.02f && x1 - x0 < 0.2f) { f.from += f.part * (1 - cross) / 2; f.part *= cross; f.tall = cross; f.top = (1 - cross) / 2; return f; }
+    const float cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, wide_ = (x1 - x0) * 1280, high = (y1 - y0) * 720;
+    if ((cross != 1 || still) && !letters && std::fabs(cx - 0.5f) < 0.01f && x1 - x0 < 0.2f && (std::fabs(cy - 0.5f) < 0.01f || (std::fabs(cy - 0.5f) < 0.12f && wide_ > 20 && std::fabs(high - 0.75f * wide_) < 0.1f * wide_))) { f.from += f.part * cx * (1 - cross); f.part *= cross; f.tall = cross; f.top = still ? 0.5f - cross * cy : cy * (1 - cross); return f; }
     if (size == 1 || y0 < (letters ? 0.9f : 0.8f) || (x1 > 0.35f && x0 < 0.65f) || (letters && x0 < 0.75f)) return f;      // of letters only the first is known: a long line may begin at the left, the number of rounds stands far to the right
     const float end = (f.right > -1 ? f.right : f.from) + f.part * (1 - size); f.part *= size; f.tall = size; f.top = 1 - size; if (!letters) f.right = end; else if (x0 > 0.5f) f.from = end; f.alone = false; return f;
 }
@@ -88,7 +90,7 @@ gpu::Flat flat(const gpu::State& s, u32 primitive, std::span<const u32> words) {
 bool set(const std::string& name, const std::string& value) { std::lock_guard l(asking); return understand(asked, name, value); }
 bool settle(const std::string& name, const std::string& value) { if (name == "diagonal_speed") return walk::set(value); return name == "motion_blur" || name == "grain" || name == "camera_sway" ? comfort::set(name, value) : set(name, value); }
 void (*flip_was)(u8*); void picture(u8* m) {                                 // at every flip, on the game's thread
-    if (flip_was) flip_was(m); flips++; static float shape_now = k169, more_now = 1, weapon_now = 1; Asked a; { std::lock_guard l(asking); a = asked; } edges = a.edges;
+    if (flip_was) flip_was(m); flips++; pace::pictures_made++; static float shape_now = k169, more_now = 1, weapon_now = 1; Asked a; { std::lock_guard l(asking); a = asked; } edges = a.edges;
     float shape = a.shape ? a.shape : window_shape.load(); if (!(shape > 0)) shape = shape_now; shape = std::clamp(shape, 4 / 3.f, 5.f); if (std::fabs(shape / k169 - 1) < 0.01f) shape = k169; const float hands = a.weapon ? a.weapon : a.more; if (shape == shape_now && a.more == more_now && hands == weapon_now) return;
     if (const float up = std::min(shape / k169, 1.f); true) stf(m + kAngle, wider(75, a.more) * wider(56.25f, 1 / up) / 56.25f);      // a picture that is higher than 16:9 loses nothing at the sides and shows more above and below
     // The weapon in the hands is drawn with a view of its own (1F7EC0): 60 degrees (1F7EB8) times 4/3, divided by the shape of the picture and by the zoom: 45 up and down in 16:9. In a wider picture that made it larger, and it never knew of the field of view. Now it keeps its size in every shape and goes with the world
@@ -97,7 +99,7 @@ void (*flip_was)(u8*); void picture(u8* m) {                                 // 
     shape_now = shape; more_now = a.more; weapon_now = hands; more = a.more; across = shape / k169; picture_shape = shape == k169 ? 0.f : shape; squeeze = shape <= k169 ? 1.f : k169 / shape; log("the picture is %.3f wide for a height of 1, field of view times %.2f, weapon %.2f", shape, a.more, hands);
 }
 void (*ready_was)(); void ready() {
-    if (ready_was) ready_was(); for (auto [name, variable] : { std::pair{ "aspect", "TMX_ASPECT" }, { "fov", "TMX_FOV" }, { "hud", "TMX_HUD" }, { "fov_weapon", "TMX_FOV_WEAPON" }, { "hud_size", "TMX_HUD_SIZE" }, { "crosshair_size", "TMX_CROSSHAIR_SIZE" }, { "motion_blur", "TMX_MOTION_BLUR" }, { "grain", "TMX_GRAIN" }, { "camera_sway", "TMX_CAMERA_SWAY" } }) if (const char* s = getenv(variable); s && *s && !settle(name, s)) log("%s=%s is not understood", variable, s);
+    if (ready_was) ready_was(); for (auto [name, variable] : { std::pair{ "aspect", "TMX_ASPECT" }, { "fov", "TMX_FOV" }, { "hud", "TMX_HUD" }, { "fov_weapon", "TMX_FOV_WEAPON" }, { "hud_size", "TMX_HUD_SIZE" }, { "crosshair_size", "TMX_CROSSHAIR_SIZE" }, { "crosshair_shake", "TMX_CROSSHAIR_SHAKE" }, { "motion_blur", "TMX_MOTION_BLUR" }, { "grain", "TMX_GRAIN" }, { "camera_sway", "TMX_CAMERA_SWAY" } }) if (const char* s = getenv(variable); s && *s && !settle(name, s)) log("%s=%s is not understood", variable, s);
     auto hook = [](u32 at, Fn* f, Fn*& was) { Fn*& x = g_code[(at - g_code_begin) / 4]; was = x; x = f; }; hook(0x20E144, players, players_was); hook(0x1CE678, scene, scene_was); hook(0x2114F0, third, third_was);
 }
 [[maybe_unused]] const bool on = [] { ready_was = game.code_ready; game.code_ready = ready; flip_was = game.flip; game.flip = picture; game.option = [](const std::string& name, const std::string& value) { if (name.starts_with("hdr")) return hdr::set(name, value); if (name.starts_with("colour_")) return colour::set(name.substr(7), value); return name.starts_with("upscaling") || name == "dlss_preset" ? gpu::upscale::set(name, value) : settle(name, value); }; game.flat = flat; game.standard = [](const char* part, const char* name) -> const char* { return !strcmp(part, "picture") && !strcmp(name, "hud") ? "edges" : !strcmp(part, "picture") && !strcmp(name, "fov_weapon") ? "auto" : nullptr; }; return true; }();

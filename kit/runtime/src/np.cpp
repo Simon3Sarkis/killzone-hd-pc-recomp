@@ -73,6 +73,7 @@ BASIC(sceNpBasicGetFriendPresenceByNpId2, !A(0) || !A(1), NP_ID_NOT_FOUND)
 BASIC(sceNpBasicGetBlockListEntryCount, !A(0), NP_ID_NOT_FOUND)
 BASIC(sceNpBasicGetBlockListEntry, !A(1), NP_ID_NOT_FOUND)
 BASIC(sceNpBasicGetPlayersHistoryEntryCount, !A(1), NP_ID_NOT_FOUND)
+BASIC(sceNpBasicGetMessageEntryCount, !A(1), NP_ID_NOT_FOUND)      // (kind, number*)
 BASIC(sceNpBasicGetPlayersHistoryEntry, !A(2), NP_ID_NOT_FOUND)
 
 LIB(sceNpCustomMenuRegisterActions) { NpLock l; return np_on ? (u64)OK : NP_NOT_INITIALIZED; }      // entries for the menu of a friend, which nobody opens here
@@ -181,6 +182,8 @@ static bool bandwidth_on;                                             // the tes
 LIB(sceNpUtilBandwidthTestInitStart) { NpLock l; if (bandwidth_on) return NP_ALREADY_INITIALIZED; bandwidth_on = true; return OK; }
 LIB(sceNpUtilBandwidthTestGetStatus) { NpLock l; return bandwidth_on ? 2 : NP_NOT_INITIALIZED; }   // finished
 LIB(sceNpUtilBandwidthTestShutdown) { NpLock l; if (!bandwidth_on) return NP_NOT_INITIALIZED; bandwidth_on = false; if (u32 r = A(0)) { memset(m + r, 0, 24); st32(m + r + 16, (u32)NP_OFFLINE); } return OK; }   // { up, down (f64, bits per second), result, - }
+LIB(sceNpEulaAbort) { return OK; }                                    // nothing is ever under way
+LIB(sceNpEulaShowCurrentEula) { return !A(0) || !A(3) ? EULA_INVALID_ARGUMENT : NP_OFFLINE; }      // (communication id, container, options, callback, argument)
 LIB(sceNpUtilBandwidthTestAbort) { NpLock l; return bandwidth_on ? (u64)OK : NP_NOT_INITIALIZED; }
 LIB(sceNpEulaCheckEulaStatus) { return !A(0) || !A(3) ? EULA_INVALID_ARGUMENT : NP_OFFLINE; }   // (communication id, version, options, callback, argument): an account's agreements are on the server
 

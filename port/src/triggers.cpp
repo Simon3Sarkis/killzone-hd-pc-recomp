@@ -6,7 +6,7 @@
 #include "input.h"
 #include "rt.h"
 namespace tmx::rt {
-namespace pace { bool plays(u32 port); u32 player_of(const u8* m, u32 port); }
+namespace pace { bool plays(u32 port); u32 player_of(const u8* m, u32 port); u32 controls(const u8* m, u32 player); }
 namespace {
 using input::Feel; bool sane(u32 a) { return a >= 0x20000000 && a < 0x2CDF0000 && !(a & 3); }
 input::Input button(u32 id) {                                         // the game's number of a button
@@ -22,11 +22,11 @@ Feel of_weapon(const u8* m, u32 way, u32 first) {
 void put(input::Feels& o, u32 id, const Feel& f) { const input::Input i = button(id); if (i == input::L2) o.left = f; else if (i == input::R2) o.right = f; else if (i < 16) o.other[i] = f; }
 void triggers(u32 port, input::Feels& o) {
     const u8* m = g; if (port > 1 || !pace::plays(port)) return;
-    const u32 player = pace::player_of(m, port); if (!player) return; const u32 keys = ld32(m + player + 0x80), body = ld32(m + player + 0xD4); if (!sane(keys) || !sane(body) || !(ldf(m + body + 0x20C) > 0)) return;
+    const u32 player = pace::player_of(m, port); if (!player) return; const u32 keys = pace::controls(m, player), body = ld32(m + player + 0xD4); if (!sane(keys) || !sane(body) || !(ldf(m + body + 0x20C) > 0)) return;
     const u32 many = ld32(m + body + 0x194), list = ld32(m + body + 0x19C), in_hand = ld32(m + body + 0x1AC); if (many > 16 || !sane(list)) return;
     const auto ways = [&](u32 k, u32& n) { n = 0; const u32 w = k < many ? (u32)ld32(m + list + k * 4) : 0; if (!sane(w)) return 0u; const u32 l = ld32(m + w + 0x18); n = ld32(m + w + 0x10); if (n > 8 || !sane(l)) n = 0; return n ? l : 0u; };
-    u32 n; if (const u32 l = ways(in_hand, n)) { const u32 first = ld32(m + l); if (sane(first)) put(o, ld32(m + keys + 0x30), of_weapon(m, first, 0)); if (n > 1) if (const u32 second = ld32(m + l + 4); sane(second)) put(o, ld32(m + keys + 0x34), of_weapon(m, second, first)); }
-    for (u32 k = 0; k < many; k++) if (const u32 l = ways(k, n)) if (const u32 way = ld32(m + l); sane(way) && sane(ld32(m + way + 8)) && ld32(m + (u32)ld32(m + way + 8) + 0x14) == 13) { put(o, ld32(m + keys + 0x40), (s32)ld32(m + way + 0x180) > 0 ? Feel{ Feel::PEDAL, 1, 0, 4, 0 } : Feel{}); break; }      // 13: the hand grenades
+    u32 n; if (const u32 l = ways(in_hand, n)) { const u32 first = ld32(m + l); if (sane(first)) put(o, ld32(m + keys + 0x10C), of_weapon(m, first, 0)); if (n > 1) if (const u32 second = ld32(m + l + 4); sane(second)) put(o, ld32(m + keys + 0x110), of_weapon(m, second, first)); }
+    for (u32 k = 0; k < many; k++) if (const u32 l = ways(k, n)) if (const u32 way = ld32(m + l); sane(way) && sane(ld32(m + way + 8)) && ld32(m + (u32)ld32(m + way + 8) + 0x14) == 13) { put(o, ld32(m + keys + 0x11C), (s32)ld32(m + way + 0x180) > 0 ? Feel{ Feel::PEDAL, 1, 0, 4, 0 } : Feel{}); break; }      // 13: the hand grenades
 }
 // Real haptics (haptics.h), the row on "Full": the player's own shots and the blows he takes. Out of the same numbers: a shot is a round less in the same weapon (a reload makes them more, another weapon begins anew), a hit is less life (body +1FC). The game's own vibration goes on beside it
 void happens(u32 port, input::Happens& out) {

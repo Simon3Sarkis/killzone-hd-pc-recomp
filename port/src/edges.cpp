@@ -2,7 +2,7 @@
 // 110E24 (when the chip says that the copy is there, at the latest at the swap) starts 42 pieces of work. Four of them, 2 to 5, smooth the edges (what has an edge, then mixing; first columns, then rows).
 // The others move, blur and light the scene as two small pictures say (640 x 360: strength and direction; light to add). 110674 paints these two for every picture. Nearly always they say "nothing": strength 0, no light. Then the 38 pieces give back what they got.
 // Here the card smooths the scene where it lies (kit: runtime/src/edges_scene.inc). With nothing else to do that is all: no copy, no waiting, and the picture on the screen is not one late. With a strength or light the 38 pieces do their work on the smooth scene and the result comes back, as on the console.
-// The blur seen so far (strength 0.1, the camera when the player dies) the card does as well (kit: blur_along). More strength or light, never seen: the SPUs. TMX_BLUR=spu: always they.
+// The blur the card does as well (kit: blur_along): strength 0.1 when the player dies, up to 1.5 in every sprint. How strong it is stands in the small picture, in bytes, so there is no limit. Until 1.0.3 all above 0.1 went to the SPUs: a player's Deck fell from 90 to 45 pictures in every sprint (issue 10). Light, never seen: the SPUs. TMX_BLUR=spu: always they.
 // TMX_EDGES=spu: the game's own way
 #include "game.h"
 #include "rt.h"
@@ -12,7 +12,7 @@
 #include <tuple>
 #include <vector>
 namespace tmx::rt { namespace comfort { bool blur(); } namespace mlaa {
-static Fn *start_was, *take_was, *scene_was, *paint_was; static bool on_card = true, effect, effect_before, by_card;      // effect: the two small pictures say something. by_card: only what the card can do too, a strength as seen
+static Fn *start_was, *take_was, *scene_was, *paint_was; static bool on_card = true, effect, effect_before, by_card;      // effect: the two small pictures say something. by_card: only what the card can do too
 static u32 word(u8* m, u32 at) { return (u32)ld32(m + at); }
 static void mark(Ppu& c, u8* m, u32 value) {                          // two words among the graphics commands, as the game's own library writes them: 5EE4A0 its table, there the list: +14 begin, +18 end, +1C where it goes on, +20 who makes room
     const u32 list = word(m, 0x5EE4A0 - 30796), room = list + 20; if (word(m, list + 28) + 8 > word(m, list + 24)) { const u32 who = word(m, list + 32); const u64 r2 = c.r[2], r3 = c.r[3], r4 = c.r[4], lr = c.lr; c.r[3] = room; c.r[4] = 2; c.r[2] = word(m, who + 4); call(c, m, 0x360778, word(m, who) & ~3u); const bool bad = (u32)c.r[3] != 0; c.r[2] = r2; c.r[3] = r3; c.r[4] = r4; c.lr = lr; if (bad) return; }
@@ -23,7 +23,8 @@ static u32 ask(Ppu& c, u8* m, u32 object, u32 way, u32 site) { c.r[3] = object; 
 static u32 views, views_before;                                       // how often the two were painted for this picture and for the last one: with two players once for each half
 static void paint(Ppu& c, u8* m) {
     static const bool never = getenv("TMX_BLUR") && !strcmp(getenv("TMX_BLUR"), "spu"); if (!comfort::blur()) c.f[1] = 0; const float strength = (float)c.f[1]; const u32 light = (u32)c.r[6] & 0xFF; const bool now = strength != 0 || light;
-    if (!views++) { effect = false; by_card = !never; } effect |= now; if (now) by_card &= !light && strength <= 0.1001f;
+    if (!views++) { effect = false; by_card = !never; } effect |= now; if (now) by_card &= !light;
+    if (static const bool tell = getenv("TMX_BLUR_TELL") != nullptr; tell && now) if (static u64 told; micros() - told > 200000) { told = micros(); log("BLUR strength %.4f light %08X card %d", strength, (u32)c.r[6], (int)by_card); }
     static bool was; static u32 n; if (now != was) { was = now; if (n++ < 40) log("edges: movement and blur %s (strength %g, light %u)", now ? "on" : "off", strength, light); if (const char* e = now ? getenv("TMX_BLUR_SHOTS") : nullptr) shots_wanted = (u32)atoi(e); }
     if (on_card && !now && views_before < 2) return; c.pad0 = 1; paint_was(c, m);      // the blur is a fixed pattern towards the edges, no way from picture to picture: measured the same at 30 and 120
 }      // 110674(object, camera, -, light to add; strength). With "nothing" nobody looks at the two, and as they lie in main memory they would go there every time. With two players "nothing" is painted too: the other half may have something
@@ -49,8 +50,8 @@ static void begin(Ppu& c, u8* m) {                                     // 110D00
     static const bool blur_only = getenv("TMX_MLAA_BLUR") != nullptr;      // tests: our pictures only while movement and blur are on, and without the smoothing
     if ((on_card || blur_only) && c.lr == 0x110F70 && smooths(m, (u32)c.r[3])) return;
     if (folder() && c.lr == 0x110F70 && !begun) {                     // the first piece of a picture
-        begun = true; const u32 o = (u32)c.r[30]; static u32 n; if (!blur_only || effect) n++; constexpr u32 size = 1280 * 720 * 4; const bool own = !puts().empty();
-        if (own ? n >= (blur_only ? 5u : 60u) && kept < puts().size() / size : kept < 12 && n % 75 == 0) { source = word(m, o + 0x30); if (own) memcpy(m + source, puts().data() + (size_t)kept * size, size); keep(m, o, 0x1B0, "object"); keep(m, source, size, "before"); keep(m, word(m, o + 0x98), 640 * 360 * 4, "small1_"); keep(m, word(m, o + 0xD0), 640 * 360 * 4, "small2_"); }
+        begun = true; const u32 o = (u32)c.r[30]; static u32 n; if (!blur_only || effect) n++; constexpr u32 size = 1280 * 720 * 4; static const u32 from = getenv("TMX_MLAA_FROM") ? (u32)atoi(getenv("TMX_MLAA_FROM")) : 5u; const bool own = !puts().empty();
+        if (own ? n >= (blur_only ? from : 60u) && kept < puts().size() / size : kept < 12 && n % (blur_only ? 35 : 75) == 0 && (!blur_only || effect)) { source = word(m, o + 0x30); if (own) memcpy(m + source, puts().data() + (size_t)kept * size, size); keep(m, o, 0x1B0, "object"); keep(m, source, size, "before"); keep(m, word(m, o + 0x98), 640 * 360 * 4, "small1_"); keep(m, word(m, o + 0xD0), 640 * 360 * 4, "small2_"); }
     }
     c.pad0 = 1; start_was(c, m);
 }
