@@ -1,7 +1,7 @@
 """Killzone HD (2012) for the general Linux setup (kit: linux_setup). Everything that is this game and no other: what the player's files have to look like, and the steps from them to the game's own code. The steps are those of build/made/prepare.txt (Windows)."""
 from words import _
 PAGE = 'Simon3Sarkis/killzone-hd-pc-recomp'                            # the public page with the releases: "Check for updates" looks there
-TITLE, PROGRAM, FOLDER, TITLE_ID, VERSION = 'Killzone HD', 'killzone-hd', 'KillzoneHD', 'BCES01743', '1.0.4'
+TITLE, PROGRAM, FOLDER, TITLE_ID, VERSION = 'Killzone HD', 'killzone-hd', 'KillzoneHD', 'BCES01743', '1.0.5'
 CODE = 'tmx_code.so'                                                   # the player's half: the game's own program, translated and compiled here
 EDITION = 'Killzone HD, European edition (BCES01743)'; SOUNDS_LIKE = ('killzone', 'killzonehd')
 SAMPLE = (('PS3_GAME/USRDIR/EBOOT.BIN', 19708512), ('PS3_GAME/USRDIR/data_ps3.psarc', 3416897765))      # always there; the first one is the program and begins with SCE

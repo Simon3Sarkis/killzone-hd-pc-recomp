@@ -34,6 +34,8 @@ static const Setting kSettings[] = {
     { "picture", "motion_blur", "TMX_MOTION_BLUR", "1", "only with effects = gpu. 0: no motion blur", 0, 0, 0 },
     { "picture", "grain", "TMX_GRAIN", "1", "0: no film grain", 0, 0, 0 },
     { "picture", "camera_sway", "TMX_CAMERA_SWAY", "1", "0: the view of a game seen through the player's eyes stays still while walking and standing", 0, 0, 0 },
+    { "picture", "button_layout", "TMX_BUTTON_LAYOUT", "original", "the set of buttons that was chosen last; what counts stands in [buttons]: original, modern", 3, 0, 0 },
+    { "picture", "zoom_button", "TMX_ZOOM_BUTTON", "toggle", "for games that zoom by one press and leave it by another. hold: only while the button is down: toggle, hold", 3, 0, 0 },
     { "picture", "diagonal_speed", "TMX_DIAGONAL_SPEED", "1", "for games that walk slower diagonally. 1: as fast as straight on, 0: as on the console", 0, 0, 0 },
     { "picture", "glow", "TMX_GLOW", "1", "only with effects = gpu. 0: no glow around bright things", 0, 0, 0 },
     { "picture", "draw_distance", "TMX_DRAW_DISTANCE", "100", "how far away things are drawn, and drawn finely, in percent. 100: as on the console. More work for the processor. One of: 100, 150, 200", 3, 0, 0 },
@@ -84,8 +86,13 @@ static std::string defaults() {
     // the input layer's options: [controls] by their own names, [keys] and [buttons] for the lists of keys and of controller buttons
     static const char* const kParts[3][3] = { { "controls", "", "" }, { "keys", "key.", "; Action = keys, separated by commas, at most four; none: no key. The names of keys are those on the keyboard: W, 5, F3, Space, Left Shift, Up arrow, Numpad 5, Comma, Left mouse button, Wheel up ...\n; The actions mean the same in all three control layouts of the game (its menu: Options, Controls). The first 24 are the single buttons of the controller.\n" }, { "buttons", "pad.", "; Button or action = buttons of the controller, by their place: Pad bottom, right, left, top, L1, R1, L2, R2, select, start, d-pad up ..., touchpad, share, paddle left 1 ...\n" } };
     std::vector<input::Option> all = input::options(); for (auto& p : kParts) { o += "\n[" + std::string(p[0]) + "]\n" + p[2]; for (auto& x : all) {
-        bool key = x.name.starts_with("key."), pad = x.name.starts_with("pad."); if (*p[1] ? !x.name.starts_with(p[1]) : key || pad) continue; std::string l = x.name.substr(strlen(p[1])) + " = " + x.standard, t = x.title; if (!x.help.empty()) t += ". " + x.help; if (!x.choices.empty()) { t += " ("; for (size_t i = 0; i < x.choices.size(); i++) t += (i ? ", " : "") + x.choices[i]; t += ")"; } else if (x.from != x.to) t += " (" + std::to_string(x.from) + " to " + std::to_string(x.to) + ")";
+        bool key = x.name.starts_with("key."), pad = x.name.starts_with("pad."); if (*p[1] ? !x.name.starts_with(p[1]) : key || pad) continue; const char* own = game.standard ? game.standard(p[0], x.name.c_str() + strlen(p[1])) : nullptr; std::string l = x.name.substr(strlen(p[1])) + " = " + (own ? own : x.standard), t = x.title; if (!x.help.empty()) t += ". " + x.help; if (!x.choices.empty()) { t += " ("; for (size_t i = 0; i < x.choices.size(); i++) t += (i ? ", " : "") + x.choices[i]; t += ")"; } else if (x.from != x.to) t += " (" + std::to_string(x.from) + " to " + std::to_string(x.to) + ")";
         l.resize(std::max<size_t>(l.size() + 1, 40), ' '); o += l + "; " + t + "\n"; } } return o;
+}
+// Only what the game wants otherwise than the kit for a new player: that has to count at the very first start too, when the file was just made
+static std::string owns() {
+    std::string o; if (!game.standard) return o; for (auto& s : kSettings) if (const char* own = game.standard(s.part, s.name); own && fits(s, own)) o += "[" + std::string(s.part) + "]\n" + s.name + " = " + own + "\n";
+    for (auto& x : input::options()) { const size_t k = x.name.starts_with("key.") || x.name.starts_with("pad.") ? 4 : 0; const char* part = !k ? "controls" : x.name[0] == 'k' ? "keys" : "buttons"; if (const char* own = game.standard(part, x.name.c_str() + k)) o += "[" + std::string(part) + "]\n" + x.name.substr(k) + " = " + own + "\n"; } return o;
 }
 #endif
 static bool fits(const Setting& s, const std::string& v) {
@@ -131,7 +138,7 @@ std::string settings_renewed(const std::string& old) {
 }
 void settings_load() {
     std::string name = paths.user + "/settings.ini"; for (size_t i = name.find_first_of("/\\"); i != name.npos; i = name.find_first_of("/\\", i + 1)) if (i) CreateDirectoryA(name.substr(0, i).c_str(), nullptr);
-    if (GetFileAttributesA(name.c_str()) == INVALID_FILE_ATTRIBUTES) { std::string d = defaults(); FILE* f = fopen(name.c_str(), "wb"); if (!f || fwrite(d.data(), 1, d.size(), f) != d.size()) log("%s cannot be written, the settings are the defaults", name.c_str()); if (f) fclose(f); return; }
+    if (GetFileAttributesA(name.c_str()) == INVALID_FILE_ATTRIBUTES) { std::string d = defaults(); FILE* f = fopen(name.c_str(), "wb"); if (!f || fwrite(d.data(), 1, d.size(), f) != d.size()) log("%s cannot be written, the settings are the defaults", name.c_str()); if (f) fclose(f); settings_apply(owns(), true); return; }
     FILE* f = fopen(name.c_str(), "rb"); if (!f) { log("%s cannot be read, the settings are the defaults", name.c_str()); return; } std::string t; char b[4096]; for (size_t n; (n = fread(b, 1, sizeof b, f)) > 0;) t.append(b, n); fclose(f); void settings_wrong(const std::string&);
     if (std::string s = settings_renewed(t); !s.empty()) {
         std::string aside; for (int i = 1; i < 100; i++) { aside = paths.user + "/settings.old" + (i > 1 ? std::to_string(i) : "") + ".ini"; if (GetFileAttributesA(aside.c_str()) == INVALID_FILE_ATTRIBUTES) break; } t = s; bool ok = MoveFileA(name.c_str(), aside.c_str());

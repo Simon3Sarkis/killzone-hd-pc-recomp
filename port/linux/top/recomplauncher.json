@@ -2093,6 +2093,67 @@
       }
     },
     {
+      "id": "button_layout",
+      "label": "Button layout",
+      "help": "Which controller button does what. You can still change single buttons.",
+      "group": "Controls",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "picture/button_layout": "original",
+            "buttons/r1": "Pad R1",
+            "buttons/r2": "Pad R2",
+            "buttons/r3": "Pad right stick press",
+            "buttons/l2": "Pad L2",
+            "buttons/circle": "Pad right"
+          }
+        },
+        {
+          "label": "Modern",
+          "set": {
+            "picture/button_layout": "modern",
+            "buttons/r1": "Pad R2",
+            "buttons/r2": "Pad R1",
+            "buttons/r3": "Pad L2",
+            "buttons/l2": "Pad right",
+            "buttons/circle": "Pad right stick press"
+          }
+        }
+      ],
+      "defaults": {
+        "picture/button_layout": "original",
+        "buttons/r1": "Pad R1",
+        "buttons/r2": "Pad R2",
+        "buttons/r3": "Pad right stick press",
+        "buttons/l2": "Pad L2",
+        "buttons/circle": "Pad right"
+      }
+    },
+    {
+      "id": "zoom_button",
+      "label": "Zoom",
+      "help": "How the zoom button works, on a controller and on the mouse.",
+      "group": "Controls",
+      "choices": [
+        {
+          "label": "Press on, press off (original)",
+          "set": {
+            "picture/zoom_button": "toggle"
+          }
+        },
+        {
+          "label": "Hold",
+          "set": {
+            "picture/zoom_button": "hold"
+          }
+        }
+      ],
+      "defaults": {
+        "picture/zoom_button": "toggle"
+      }
+    },
+    {
       "id": "vibration",
       "label": "Vibration",
       "help": "Rumble strength; 100% as on the console.",

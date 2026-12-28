@@ -23,7 +23,7 @@ bool show_unready = false;
 #ifndef TMX_OVERLAY
 #define TMX_OVERLAY 0
 #endif
-static constexpr bool yes = true, no = false, live = true, start = false, layer = TMX_INPUT_LAYER, over = TMX_OVERLAY; static const char *const kLight = "DualSense and DualShock 4 light bar.", *const kFelt = "DualSense: the weapon is felt in L2 and R2. To fire with R2, change Controller buttons.", *const kDrift = "Ignores small stick movements: for worn sticks that drift.";
+static constexpr bool yes = true, no = false, live = true, start = false, layer = TMX_INPUT_LAYER, over = TMX_OVERLAY; static const char *const kLight = "DualSense and DualShock 4 light bar.", *const kFelt = "DualSense: the weapon is felt in L2 and R2. With the Modern layout you fire with R2.", *const kDrift = "Ignores small stick movements: for worn sticks that drift.";
 #if TMX_INPUT_LAYER
 static char here(char c) { static const char* const rows[3] = { "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" }; static const UINT first[3] = { 0x10, 0x1E, 0x2C }; for (int r = 0; r < 3; r++) if (const char* p = strchr(rows[r], c)) { UINT v = MapVirtualKeyW(first[r] + (UINT)(p - rows[r]), MAPVK_VSC_TO_VK); return v >= 'A' && v <= 'Z' ? (char)v : c; } return c; }
 #endif
@@ -82,6 +82,10 @@ std::vector<Option>& options() {
     { "night_mode", "Audio", "Night mode", "Quiet and loud closer together.", "sound", "night_mode", "0", yes, live, { { "Off (original)", "0", "As loud and as quiet as on the console." }, { "On", "1", "Quiet things louder, loud things quieter: for playing at a low volume." } } },
     { "volume", "Audio", "Volume", "Everything the game plays.", "sound", "volume", "100", no, live, percent(0, 100, 10, 100, "Everything the game plays, through this PC's sound output.") },
     { "speakers", "Audio", "Speakers", "", "sound", "speakers", "stereo", no, start, { { "Stereo", "stereo", "Two channels, for speakers and headphones." }, { "Surround 5.1 (original)", "surround", "The game's own 5.1 mix, when the sound device has six channels (else stereo)." } } },
+    { "button_layout", "Controls", "Button layout", "Which controller button does what. You can still change single buttons.", "picture", "button_layout", "original", yes, live, {
+        { "Original", "original", "As on the console: fire with the right shoulder button, zoom with a press on the right stick.", "", { { "pad_r1", "Pad R1" }, { "pad_r2", "Pad R2" }, { "pad_r3", "Pad right stick press" }, { "pad_l2", "Pad L2" }, { "pad_circle", "Pad right" } } },
+        { "Modern", "modern", "As in newer games: fire with the right trigger, zoom with the left one, crouch with the right button.", "", { { "pad_r1", "Pad R2" }, { "pad_r2", "Pad R1" }, { "pad_r3", "Pad L2" }, { "pad_l2", "Pad right" }, { "pad_circle", "Pad right stick press" } } } } },
+    { "zoom_button", "Controls", "Zoom", "How the zoom button works, on a controller and on the mouse.", "picture", "zoom_button", "toggle", yes, live, { { "Press on, press off (original)", "toggle", "One press zooms, the next one ends it." }, { "Hold", "hold", "Zooms as long as you hold the button." } } },
     { "pictures", "Controls", "Button pictures", "Which buttons the game's menus and hints show.", "controls", "pictures", "auto", no, live, { { "Automatic", "auto", "The buttons of the controller used last, or the keys after a key press or mouse use. Every PlayStation controller keeps the original pictures." }, { "PlayStation (original)", "playstation", "Always PlayStation buttons." }, { "Xbox", "xbox", "Always Xbox buttons." }, { "Nintendo Switch", "nintendo", "Always Nintendo buttons." }, { "Keyboard", "keyboard", "Always the keys." } } },
     // ---- Controls
     // Names and values are those of the input layer (runtime/src/input_options.cpp), whose options() has more of them than a player needs here. Which controller plays needs no row: every one that is connected gets a place by itself
