@@ -64,6 +64,7 @@ std::vector<Option>& options() {
     { "motion_blur", "Effects", "Motion blur", "", "picture", "motion_blur", "1", yes, live, { { "Off", "0", "Every picture stays clear." }, { "On (original)", "1", "As on the console." } } },
     { "grain", "Effects", "Film grain", "", "picture", "grain", "1", yes, live, { { "Off", "0", "A clean picture." }, { "On (original)", "1", "As on the console." } } },
     { "camera_sway", "Effects", "Camera sway", "The view rocks a little while you walk and sprint.", "picture", "camera_sway", "1", yes, live, { { "Off", "0", "The view stays calm while you walk." }, { "On (original)", "1", "As on the console." } } },
+    { "effects_style", "Effects", "Effects style", "The effects that the PlayStation 2 game showed differently.", "picture", "effects_style", "original", yes, start, { { "PS3 (original)", "original", "As on the console." }, { "PS2", "ps2", "Muzzle flashes, glow, foliage and reflections as on the PlayStation 2." } } },
     { "colour_exposure", "Colour", "Exposure", "Brighter or darker, as a camera does it: 1 is twice as much light.", "picture", "colour_exposure", "0", yes, live, steps(-300, 300, 25, 100) },
     { "colour_contrast", "Colour", "Contrast", "Bright and dark further apart, or nearer together.", "picture", "colour_contrast", "0", yes, live, steps(-100, 100, 10, 1) },
     { "colour_highlights", "Colour", "Highlights", "Only what is bright: sky, fire, sunlit walls.", "picture", "colour_highlights", "0", yes, live, steps(-100, 100, 10, 1) },

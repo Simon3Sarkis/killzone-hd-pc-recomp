@@ -1,5 +1,12 @@
 # What changed in the kit
 
+## 28 December 2026: a game may change what it reads and what it draws with
+For a port that shows effects of an older edition of its game.
+- **`game.view`**: a file of the disc is read through the game's own part, which may change it in memory (`FileView` in game.h, files.cpp). Nothing is written, and an archive of gigabytes needs no copy for a few changed bytes. Opening, seeking, reading in all ways and both questions for the size go through it. Test `gameview`.
+- **`game.vertex_program`**: another vertex program in the place of one that was sent (rsx.cpp, `State::step`). Test in tests/gpu/decode_test.cpp.
+- **`gpu::cut_outs_fine`**: cut-outs with a threshold above one half (leaves, wire) are always looked up in the finest level of their picture. The smaller levels are averages, few of their pixels reach the threshold, and leaves get thin with the distance. It costs a little flicker far away, so it is off, and a game may offer it. Test in tests/gpu/decode_test.cpp.
+- **Setting** `effects_style`: `original` or `ps2`, for such a game only.
+
 ## 28 December 2026: films without lost pictures and with an even clock; sets of buttons
 - **Films on Windows (`sail.cpp`): two pictures packed into one piece both come out now.** The pieces of 8 bytes behind them were left out, so both pictures got the same time and one was never seen: a tenth to a fifth of some films. Only DivX files with such pairs were hit.
 - **Films: the pictures follow an even clock** (`even_clock`, `even_taken`), drawn slowly towards the sound, not the sound's own steps. At 60 a third of the pictures stood too long or too short, now none. Every game that plays films by cellSail gets it by itself. Look with `TMX_FILM_TELL=1`.

@@ -874,6 +874,29 @@
       }
     },
     {
+      "id": "effects_style",
+      "label": "Effects style",
+      "help": "The effects that the PlayStation 2 game showed differently: muzzle flashes, glow, foliage and reflections. Counts from the next start.",
+      "group": "Effects",
+      "choices": [
+        {
+          "label": "PS3 (original)",
+          "set": {
+            "picture/effects_style": "original"
+          }
+        },
+        {
+          "label": "PS2",
+          "set": {
+            "picture/effects_style": "ps2"
+          }
+        }
+      ],
+      "defaults": {
+        "picture/effects_style": "original"
+      }
+    },
+    {
       "id": "colour_exposure",
       "label": "Exposure",
       "help": "Brighter or darker, as a camera does it: 1 is twice as much light.",

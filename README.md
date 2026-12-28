@@ -42,7 +42,7 @@ An unofficial port of Killzone HD (2012). The game's program is translated into 
 | **Picture** | up to 4K, any frame rate up to 240 or unlocked, 16:9 to 32:9, HDR (Windows), colours |
 | **Upscaling** | FSR 3 built in; DLSS, FSR 4 (Beta) and XeSS as downloads from their makers (Windows) |
 | **Field of view** | up to 150%, the weapon has its own if you like |
-| **To your taste** | film grain, motion blur and camera sway on or off, size of the HUD and of the crosshair |
+| **To your taste** | film grain, motion blur and camera sway on or off, size of the HUD and of the crosshair; muzzle flashes, glow, foliage and reflections as on the PlayStation 2 |
 | **Controls** | keyboard and mouse, or a controller, with the right signs on the screen; adaptive triggers and haptics (Beta) of the DualSense |
 | **Photo mode** | F3: the game stands still, the camera flies anywhere |
 | **Saved games** | yours from RPCS3 can come along (Windows) |

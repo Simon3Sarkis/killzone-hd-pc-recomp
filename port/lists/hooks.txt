@@ -21,3 +21,5 @@
 1FD970 ; the camera of a player is ready: the photo mode writes its own over it, src/photo_game.cpp
 1F7EC0 ; draws the weapon and the hands, the same
 22EFA8 ; how fast this body walks, times this: src/walk.cpp
+1D3970 ; draws the tracers of the bullets: src/ps2_style.cpp
+27DFD8 ; a muzzle flash goes on by one picture: src/ps2_style.cpp

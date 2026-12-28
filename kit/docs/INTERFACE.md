@@ -184,6 +184,7 @@ Files, the system, the network:
 | Name | When, on which thread | Notes |
 |---|---|---|
 | `file` | every time a path of the console is looked up for reading (open, state of a file, `PARAM.SFO` of a data folder ...), on the thread that asks | `host` may be changed to another file. Not called for writing. It is called often, so it has to be quick |
+| `view` | a file of the disc is opened for reading, or its size is asked, for the first time; on the thread that asks. Once for each file, the answer is kept | what the game reads instead: the file with changes that are made in memory (`FileView`), of another size if need be. `file` reads the player's own, which is never written; it may only be used while the call lasts, and `read` is handed one of its own. nullptr: the file as it is |
 | `damage` | a table, not a function; `damage_count` says how long it is. Read when a file is opened for reading | 16 bytes at a place that are damaged in some copies, and the right ones. Mended only if the damaged ones stand there exactly |
 | `network_started` | `sceNp2Init` has just done its work, on the thread of the game that called it | the lock of the network library is held: call nothing of it |
 | `language` | the first time the game asks for a setting of the system, on that thread. Once: the answer is kept | the console's number, 1 = English. Without it: 1 |
@@ -209,6 +210,7 @@ Pictures:
 | `reader_leaves` | every `cellGcmAddressToOffset`, on the calling thread | true: this call comes when the game is about to overwrite the jump at which the reader of the queue waits; the reader goes on first |
 | `card_start` | the renderer has started, on the thread "graphics" | not in a run without drawing |
 | `card_stop` | the card is idle and is about to be given back, on the thread that ends the renderer: "graphics" | |
+| `vertex_program` | a draw comes after other words of a vertex program were sent; on "graphics". Often, so quickly | the steps of another program are written to `to`, and it is used from its first place on; the answer is how many. 0: the program that was sent. The answer may change at any time. Such programs are not in the list of `states`: they are learned in play |
 | `scaled_copy` | before every scaled copy of the graphics chip, on "graphics" | true: the game has done the copy itself |
 | `flat` | every draw, on "graphics" | the part of the width it takes and where it begins (0 to 1), for signs in a picture wider than 16:9; `alone`: it is a film or the like, what is beside it becomes black. Without it, or with 1 and 0, nothing changes |
 | `standard` | when the first `user/settings.ini` is written, for every setting of the kit's table | the value that this game wants there; nullptr, or one that the setting does not take: the kit's |
