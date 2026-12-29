@@ -746,6 +746,129 @@
       }
     },
     {
+      "id": "upscaling",
+      "label": "Upscaling",
+      "help": "Draws the 3D scene smaller and makes a sharp, smooth picture of it. Health, weapons and menus stay at full resolution.",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Off (original)",
+          "set": {
+            "picture/upscaling": "off"
+          }
+        },
+        {
+          "label": "FSR 3",
+          "set": {
+            "picture/upscaling": "fsr3"
+          }
+        },
+        {
+          "label": "DLSS",
+          "set": {
+            "picture/upscaling": "dlss"
+          }
+        }
+      ],
+      "defaults": {
+        "picture/upscaling": "off"
+      }
+    },
+    {
+      "id": "upscaling_quality",
+      "label": "Upscaling quality",
+      "help": "How much smaller the scene is drawn. Counts when Upscaling is on.",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Native AA",
+          "set": {
+            "picture/upscaling_quality": "native"
+          }
+        },
+        {
+          "label": "Ultra Quality Plus",
+          "set": {
+            "picture/upscaling_quality": "ultra_quality_plus"
+          }
+        },
+        {
+          "label": "Ultra Quality",
+          "set": {
+            "picture/upscaling_quality": "ultra_quality"
+          }
+        },
+        {
+          "label": "Quality",
+          "set": {
+            "picture/upscaling_quality": "quality"
+          }
+        },
+        {
+          "label": "Balanced",
+          "set": {
+            "picture/upscaling_quality": "balanced"
+          }
+        },
+        {
+          "label": "Performance",
+          "set": {
+            "picture/upscaling_quality": "performance"
+          }
+        },
+        {
+          "label": "Ultra Performance",
+          "set": {
+            "picture/upscaling_quality": "ultra_performance"
+          }
+        }
+      ],
+      "defaults": {
+        "picture/upscaling_quality": "quality"
+      }
+    },
+    {
+      "id": "dlss_preset",
+      "label": "DLSS preset",
+      "help": "Only with DLSS: which of NVIDIA's models makes the picture. NVIDIA's own app can overrule this.",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Default",
+          "set": {
+            "picture/dlss_preset": "default"
+          }
+        },
+        {
+          "label": "Preset J",
+          "set": {
+            "picture/dlss_preset": "j"
+          }
+        },
+        {
+          "label": "Preset K",
+          "set": {
+            "picture/dlss_preset": "k"
+          }
+        },
+        {
+          "label": "Preset L",
+          "set": {
+            "picture/dlss_preset": "l"
+          }
+        },
+        {
+          "label": "Preset M",
+          "set": {
+            "picture/dlss_preset": "m"
+          }
+        }
+      ],
+      "defaults": {
+        "picture/dlss_preset": "default"
+      }
+    },
+    {
       "id": "supersampling",
       "label": "Internal resolution",
       "help": "How large the 3D scene is drawn. Below 100%: much less work for weak graphics cards, signs and menus stay sharp. Above: finer, smoother edges, costs graphics card time.",
@@ -797,6 +920,18 @@
           "label": "200%",
           "set": {
             "picture/scale": "2"
+          }
+        },
+        {
+          "label": "300%",
+          "set": {
+            "picture/scale": "3"
+          }
+        },
+        {
+          "label": "400%",
+          "set": {
+            "picture/scale": "4"
           }
         }
       ],
@@ -871,6 +1006,29 @@
       ],
       "defaults": {
         "picture/camera_sway": "1"
+      }
+    },
+    {
+      "id": "effects_style",
+      "label": "Effects style",
+      "help": "The effects that the PlayStation 2 game showed differently.",
+      "group": "Effects",
+      "choices": [
+        {
+          "label": "PS3 (original)",
+          "set": {
+            "picture/effects_style": "original"
+          }
+        },
+        {
+          "label": "PS2",
+          "set": {
+            "picture/effects_style": "ps2"
+          }
+        }
+      ],
+      "defaults": {
+        "picture/effects_style": "original"
       }
     },
     {

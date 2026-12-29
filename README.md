@@ -40,10 +40,11 @@ An unofficial port of Killzone HD (2012). The game's program is translated into 
 | What | In short |
 |---|---|
 | **Picture** | up to 4K, any frame rate up to 240 or unlocked, 16:9 to 32:9, HDR (Windows), colours |
-| **Upscaling** | FSR 3 built in; DLSS, FSR 4 (Beta) and XeSS as downloads from their makers (Windows) |
+| **Upscaling** | FSR 3 built in; DLSS as a download from NVIDIA; FSR 4 (Beta) and XeSS the same way (Windows). Internal resolution up to 400% |
 | **Field of view** | up to 150%, the weapon has its own if you like |
 | **To your taste** | film grain, motion blur and camera sway on or off, size of the HUD and of the crosshair |
-| **Controls** | keyboard and mouse, or a controller, with the right signs on the screen; adaptive triggers and haptics (Beta) of the DualSense |
+| **PlayStation 2 effects** | if you like: muzzle flashes, glow, leaves and reflections as in the original game, by [MarkPremier](https://github.com/MarkPremier) |
+| **Controls** | keyboard and mouse, or a controller, with the right signs on the screen; adaptive triggers and haptics of the DualSense (Windows): every shot, hit, explosion and step |
 | **Photo mode** | F3: the game stands still, the camera flies anywhere |
 | **Saved games** | yours from RPCS3 can come along (Windows) |
 | **Updates** | "Check for updates" in the game shows what is new and installs it |
@@ -79,11 +80,11 @@ A guide with pictures lies in the download:
 
 ## Steam Deck and Linux
 
-There is a native version with a setup of its own, `Killzone-HD-...-Linux-x64.tar.gz` in the [releases](../../releases/latest). No Windows PC and no Proton are needed; the README inside has the steps. On the Steam Deck it ran at 60 FPS at the places we measured. Upscalers, HDR and taking over saves from RPCS3 are only in the Windows version.
+There is a native version with a setup of its own, `Killzone-HD-...-Linux-x64.tar.gz` in the [releases](../../releases/latest). No Windows PC and no Proton are needed; the README inside has the steps. On the Steam Deck it ran at 60 FPS at the places we measured. It has FSR 3, and DLSS as a download for GeForce RTX cards. FSR 4, XeSS, HDR and taking over saves from RPCS3 are only in the Windows version.
 
 ## Something is wrong?
 
-In the game: OPTIONS, PC settings, System, **Save a report**. If the game does not start: "Killzone HD Configuration", SAVE A REPORT (both Windows). [Open an issue](../../issues) with that file, and write what happened, in which mission and place. Never attach anything else out of the folder `recompdata`: it holds parts of the game.
+Windows: in the game OPTIONS, PC settings, System, **Save a report**, or if the game does not start "Killzone HD Configuration", SAVE A REPORT. Linux: the file `log.txt` in the folder `KillzoneHD/player` in your home folder (it can show your user name). [Open an issue](../../issues) with that file, and write what happened, in which mission and place. Never attach anything else out of the folder `recompdata`: it holds parts of the game.
 
 ## For the curious
 

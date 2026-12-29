@@ -19,6 +19,8 @@ Inside the game's program (setup/files/killzone-hd) and the window of the setup 
   Dear ImGui ........................... MIT, Copyright (c) 2014-2025 Omar Cornut ......... imgui.txt
   SDL 3 ................................ zlib, Copyright (c) 1997-2026 Sam Lantinga ....... SDL3.txt
   libc++ and libc++abi ................. Apache License 2.0 with LLVM exceptions .......... LLVM.txt
+  AMD FSR 3.1.6 (upscaling) ............ MIT, Copyright (C) 2026 Advanced Micro Devices, Inc. AMD-FSR3.txt
+  minimp3 (sounds for the haptics) ..... CC0 1.0, by lieff ................................ minimp3.txt
   Signal Narrow (titles, from Inter) ... SIL Open Font License 1.1 ........................ title-font.txt
   Inter (font) ......................... SIL Open Font License 1.1, Copyright (c) 2016
                                          The Inter Project Authors ........................ Anton-font-OFL-1.1.txt
@@ -46,4 +48,6 @@ it when you press DOWNLOAD, unchanged, from its project's page: https://github.c
 Its source and licence: https://github.com/RPCS3/rpcs3
 Not included either: the PS3 system software. When you press that button, the setup downloads it from Sony's own
 servers. Sony's terms of use apply to it.
+And NVIDIA DLSS: only when you press Download in the game's menu it comes from NVIDIA's own page on GitHub, after you have
+seen NVIDIA's licence. This program may be used together with it: GPL-3.0-additional-permission.txt.
 And what your own system has: the C library, Vulkan and the driver of your graphics card, PipeWire, PulseAudio or ALSA.

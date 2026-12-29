@@ -25,6 +25,24 @@ def digest(p, kind='sha1', step=lambda n: None, without=0):            # of a fi
     return h.hexdigest()
 def short(v): return v[1:] if len(v) == 5 and v[0] == '0' else v        # "01.06" -> "1.06"
 class NotRight(Exception): pass                                        # the file is not what it should be; the words are a key for the page: encrypted, cut, damaged, no_image, no_ps3
+def true_names(have, wanted):
+    """have: {name: bytes}, wanted: [(bytes, name)] of the whole disc. {name here: name on the disc} for files that a program which copies discs has renamed (long names cut, _ for a dot, capitals), and the names that are not there at all.
+    Same folder, same length to the byte, and it begins with the same letters. The same rule stands in the Windows setup (launcher/src/sources.cpp)"""
+    letters = lambda n: ''.join(c for c in n.rpartition('/')[2].lower() if c.isascii() and c.isalnum()); folder = lambda n: n.rpartition('/')[0].lower(); there = {n.lower(): n for n in have}; r = {}; gone = []; right = set()
+    for n, name in wanted:
+        if (h := there.get(name.lower())) is None: gone.append((n, name)); continue
+        right.add(h)
+        if h != name: r[h] = name                                      # large and small letters: here the game would not find it
+    if not gone: return r, []
+    free = {}; [free.setdefault((folder(h), n), []).append(h) for h, n in have.items() if n and h not in right]; pairs = []
+    for n, name in gone:
+        for h in free.get((folder(name), n), ()):
+            x, y = letters(name), letters(h); k = len(os.path.commonprefix([x, y]))
+            if k and k >= min(6, len(x), len(y)): pairs.append((-k, len(pairs), name, h))
+    done, used = set(), set()
+    for _k, _i, name, h in sorted(pairs):
+        if name not in done and h not in used: done.add(name); used.add(h); r[h] = name
+    return r, [name for _n, name in gone if name not in done]
 class Iso:
     """A disc image, ISO 9660, files in several pieces as PS3 discs have them. files: {path: [(place, bytes), ..]}. only_head: just what lies directly on the disc and in PS3_GAME"""
     def __init__(self, path, only_head=False):
@@ -32,7 +50,20 @@ class Iso:
         try:
             self.size = os.fstat(self.f.fileno()).st_size; v = self.raw(16 * 2048, 2048)
             if len(v) < 2048 or v[:6] != b'\1CD001': raise NotRight('no_image')
-            self.folder(*struct.unpack_from('<I4xI', v, 158), '', 0)
+            self.wide = False; bad = None
+            try: self.folder(*struct.unpack_from('<I4xI', v, 158), '', 0)
+            except NotRight as e: bad = e
+            for k in range(17, 32):                                    # a second list of the same files (Joliet): in an image that a program on a PC made, names of the first are cut to about 30 letters, in capitals, with one dot at most. The list that says more is taken
+                w = self.raw(k * 2048, 2048)
+                if len(w) < 2048 or w[1:6] != b'CD001' or w[0] == 255: break
+                if w[0] != 2 or w[88:91] not in (b'%/@', b'%/C', b'%/E'): continue
+                one, self.files, end, self.end, self.wide = self.files, {}, self.end, 0, True; says = lambda l: (sum(map(len, l)), sum(c.islower() for n in l for c in n))
+                try: self.folder(*struct.unpack_from('<I4xI', w, 158), '', 0); ok = bad or len(self.files) >= len(one) and says(self.files) > says(one)
+                except NotRight: ok = False
+                if ok: bad = None
+                else: self.files, self.end = one, end
+                break
+            if bad: raise bad
         except BaseException: self.f.close(); raise
     def close(self): self.f.close()
     def __enter__(self): return self
@@ -48,7 +79,7 @@ class Iso:
             if n < 34 or at + n > size or 33 + d[at + 32] > n: raise NotRight('damaged')
             e = d[at:at + n]; at += n; where, length = struct.unpack_from('<I4xI', e, 2); flags = e[25]; name = e[33:33 + e[32]]
             if name in (b'\0', b'\1'): continue
-            name = name.decode('latin1').partition(';')[0]; name = name[:-1] if name.endswith('.') and not flags & 2 else name
+            name = name.decode('utf-16-be' if self.wide else 'latin1', 'replace').partition(';')[0]; name = name[:-1] if name.endswith('.') and not flags & 2 else name
             if any(c in name for c in '/\\:') or name in ('', '.', '..'): raise NotRight('damaged')
             full = path + name
             if flags & 2:
@@ -56,6 +87,8 @@ class Iso:
                 continue
             if not full.startswith('PS3_UPDATE/'): self.end = max(self.end, where * 2048 + length)
             self.files.setdefault(full, []).append((where * 2048, length))
+    def name_rightly(self, wanted):                                    # from now on find() and files have the names of the disc; what is absent is given back
+        r, absent = true_names({n: self.bytes(n) for n in self.files}, wanted); self.files = {r.get(n, n): v for n, v in self.files.items()}; return absent
     def bytes(self, name): return sum(n for _a, n in self.files[name])
     def find(self, name): return next((n for n in self.files if n.lower() == name.lower()), None)
     def blocks(self, name):                                            # what is in a file, piece by piece
@@ -72,21 +105,24 @@ class Iso:
         return r[:most]
 class Folder:                                                          # a copy of the disc as a folder, with the same words as Iso
     def __init__(self, path):
-        self.path = Path(path); self.end = self.size = 0; self.files = {}
+        self.path = Path(path); self.end = self.size = 0; self.files = {}; self.own = {}
         for d, sub, names in os.walk(self.path):
-            r = os.path.relpath(d, self.path)
+            r = os.path.relpath(d, self.path).replace(os.sep, '/')
             if r == '.': sub[:] = [s for s in sub if s == 'PS3_GAME']; names = [n for n in names if n == 'PS3_DISC.SFB']      # only the disc itself, not what somebody has put beside it
             for n in names: p = os.path.join(d, n); self.files[(n if r == '.' else f'{r}/{n}')] = [(0, os.path.getsize(p))]
     def close(self): pass
     def __enter__(self): return self
     def __exit__(self, *a): pass
+    def name_rightly(self, wanted):                                    # nothing is renamed in the player's folder: own says how a file is called there
+        r, absent = true_names({n: self.bytes(n) for n in self.files}, wanted); self.files = {r.get(n, n): v for n, v in self.files.items()}; self.own = {v: k for k, v in r.items()}; return absent
+    def at(self, name): return self.path / self.own.get(name, name)
     def bytes(self, name): return self.files[name][0][1]
     def find(self, name): return next((n for n in self.files if n.lower() == name.lower()), None)
     def blocks(self, name):
-        with open(self.path / name, 'rb') as f:
+        with open(self.at(name), 'rb') as f:
             while b := f.read(BLOCK): yield b
     def read(self, name, most=BLOCK):
-        with open(self.path / name, 'rb') as f: return f.read(most)
+        with open(self.at(name), 'rb') as f: return f.read(most)
 def disc_id(disc):                                                     # PS3_DISC.SFB can be read even on an encrypted disc: "BCUS-98106" stands in it
     n = disc.find('PS3_DISC.SFB'); b = disc.read(n, 0x230) if n else b''; v = b[0x220:0x230].split(b'\0')[0].decode('latin1').replace('-', '') if b[:4] == b'.SFB' and len(b) == 0x230 else ''; return v if len(v) == 9 else ''
 class Package:
@@ -97,7 +133,7 @@ class Package:
         if len(b) < 0x80 or b[:4] != b'\x7fPKG' or b[6:8] != b'\0\1' or len(end) < 32: raise NotRight('no_package')
         self.should, = struct.unpack_from('>Q', b, 0x18); label = b[0x30:0x60].split(b'\0')[0].decode('latin1')
         if len(label) < 16 or label[6] != '-': raise NotRight('no_package')
-        self.title, self.label, self.sum = label[7:16], label[20:], end[:20].hex(); x, many = struct.unpack_from('>II', b, 8)
+        self.title, self.label, self.content, self.sum = label[7:16], label[20:], label, end[:20].hex(); x, many = struct.unpack_from('>II', b, 8)
         for _i in range(min(many, 64)):
             if x + 8 > len(b): break
             what, n = struct.unpack_from('>II', b, x); q = b[x + 8:x + 8 + n]

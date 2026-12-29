@@ -1,4 +1,4 @@
-Killzone HD 1.0.6 - Steam Deck and Linux
+Killzone HD 1.0.7 - Steam Deck and Linux
 ========================================
 
 The PlayStation 3 game Killzone HD (2012) as a native Linux program. It is made on your Steam Deck or Linux PC,
@@ -34,7 +34,11 @@ Good to know
   button that says so. Nothing is loaded by itself, and we send nothing about you; like every page that you open, GitHub
   sees your internet address.
 - Never pass on the installed folder: it contains the game.
-- Not in this version: upscalers (DLSS, FSR), HDR, taking over the saved games of RPCS3 or of the PC version.
+- Upscaling (PC settings, Graphics): FSR 3 is built in. DLSS for GeForce RTX cards is a download from NVIDIA by
+  "Upscaling downloads". DLSS has not been tried on a real GeForce card under Linux yet: tell us how it goes.
+- "Effects style": muzzle flashes, glow, leaves and reflections as on the PlayStation 2, if you like. Made by MarkPremier.
+- Not in this version: FSR 4 and XeSS (their makers have them for Windows only), HDR, taking over the saved games of
+  RPCS3 or of the PC version.
 
 Without a window:  setup/setup.sh --install --folder FOLDER [--to FOLDER] [--download]     more: setup/setup.sh --help
 The source code lies on the page of this download (GPL 3). Licences: licenses/READ-ME-FIRST.txt.

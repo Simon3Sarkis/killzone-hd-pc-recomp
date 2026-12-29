@@ -32,6 +32,7 @@ Inside the programs:
   SDL 3.5.0 (controllers) ................ zlib, Copyright (c) 1997-2026 Sam Lantinga   SDL3.txt
   AMD FSR 3.1.6 (upscaling) .............. MIT, Copyright (C) 2026 Advanced Micro Devices, Inc.
                                            AMD-FSR3.txt
+  minimp3 (sounds for the haptics) ....... CC0 1.0, by lieff                           minimp3.txt
   Signal Narrow (titles; made from Inter) . SIL Open Font License 1.1               title-font.txt
   Inter (font of the texts) .............. SIL Open Font License 1.1, Copyright (c) 2016
                                            The Inter Project Authors                    Anton-font-OFL-1.1.txt

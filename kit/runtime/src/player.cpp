@@ -9,6 +9,7 @@
 #include "trophy_card.h"
 #include "trophies_page.h"
 #include "../../launcher/overlay/look_pictures.h"
+#include "../../launcher/overlay/panel.h"
 #include "../../launcher/src/resources.h"
 #include "button_pictures.h"
 #include "skip.h"
@@ -244,7 +245,8 @@ void player_start(bool window) {
 #ifdef TMX_LOOK_PICTURES
     if (!getenv("TMX_LOOK_DRAWN")) std::thread([] {                   // a moment of its own thread at the start; the messages are drawn by us until it is there. TMX_LOOK_DRAWN: for tests, as if the copy were not there
         auto* g = new tmx::look::FromGame(tmx::look::from_game({}, wide(paths.user), wide(paths.disc))); DWORD n = 0; if (!g->there()) { log("the look of the messages: drawn, the pictures of the player's copy cannot be read"); delete g; return; }
-        if (g->font.empty() || !AddFontMemResourceEx(g->font.data(), (DWORD)g->font.size(), nullptr, &n) || !n) g->face.clear(); log("the look of the messages: %u pictures from the player's copy, %s letters", (unsigned)g->images.size(), g->face.empty() ? "our" : "the game's"); Lock l(ui); from_game = g; own_changes++; }).detach();
+        if (g->font.empty() || !AddFontMemResourceEx(g->font.data(), (DWORD)g->font.size(), nullptr, &n) || !n) g->face.clear(); log("the look of the messages: %u pictures from the player's copy, %s letters", (unsigned)g->images.size(), g->face.empty() ? "our" : "the game's"); { std::vector<tmx::ui::overlay::PanelImage> p; for (auto& i : g->images) { tmx::ui::overlay::PanelImage x; x.width = i.width; x.height = i.height; x.px.assign(i.px.begin(), i.px.end()); p.push_back(std::move(x)); } tmx::ui::overlay::panel_look(std::move(p), g->font); }      // and a page of ours over a running game gets them too
+        Lock l(ui); from_game = g; own_changes++; }).detach();
 #endif
     since = 0; closing = false; gpu::window_hooks = { message, cover, may_close }; pad_host.key = key_state; pad_host.in_front = in_front; input::host.leads = [](bool) { if (HWND h = gpu::window()) PostMessageW(h, kPointer, 0, 0); }; player_decides = !getenv("TMX_YES");
 }

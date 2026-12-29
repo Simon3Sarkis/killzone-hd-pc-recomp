@@ -15,6 +15,8 @@ std::string unusable(const fs::path& folder, bool try_it = true);     // why not
 int run_unseen(const std::wstring& command, const fs::path& in, const std::function<bool()>& stop, const fs::path* rpcs3_folder, std::string* said);      // on a desktop that is never shown; -1: it did not start. rpcs3_folder: RPCS3 keeps everything there, and gets no internet
 std::string decrypt(const Tools&, const Decrypted&, const fs::path& disc, const fs::path& update, setup::StepContext&);      // fills exe/. All of them: an error in plain words, or empty
 std::string unpack_update(const Tools&, const fs::path& rpcs3, const std::vector<Package>&, fs::path& at, setup::StepContext&, unsigned patience = 90000);      // the player's own RPCS3 unpacks the packages in their order, unseen, in a folder of ours (build/unpack); its own folder stays as it is. at: where the installed update lies then. patience: ms without anything new, then RPCS3 is stuck
+std::string unpack_package(const Tools&, const fs::path& rpcs3, const fs::path& package, uint64_t bytes, const std::string& name, const std::string& title, fs::path& at, setup::StepContext&, unsigned patience = 90000);      // the same for one package that is no update but something for the game (a map pack)
+fs::path kept_extra(const Tools&);                                    // where the other version of a program lies that the player has brought ([extra], extra.h); it counts as soon as it is there
 void unpack_over(const Tools&);                                       // removes that folder again
 std::vector<std::string> not_decrypted(const Tools&);                // reads the files that decrypt makes: names of those that are missing or not what the port was made from
 std::string translate(const Tools&, setup::StepContext&); std::string compile(const Tools&, setup::StepContext&, int jobs = 0);
@@ -43,6 +45,7 @@ std::string shaders_because(const std::string& before, const std::string& now); 
 std::string build_shaders(const Tools&, const std::vector<std::wstring>& environment, setup::StepContext&, const std::function<void(int done, int total)>& tell = {});      // the game makes them itself, without a window
 bool can_build_shaders(const Tools&);
 void remember_environment();                                          // first thing in the program: start_again gives it on as it was, without what the game has put into it since (its settings)
+bool start_program(const fs::path& exe, const std::wstring& arguments, const fs::path& in);      // another program of ours, with the surroundings of the first moment
 bool start_again(const std::wstring& arguments);                      // this program once more, with these arguments; it is on its own from then on
 constexpr size_t kLongestFolder = 130;                                // letters of the data folder: the longest name below it, a speech file of the disc, has 111, and Windows ends at 259
 constexpr uint64_t kSpaceForCode = 1600ull << 20;                     // translated code, objects, program and shaders

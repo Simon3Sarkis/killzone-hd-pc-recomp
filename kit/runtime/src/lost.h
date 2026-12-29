@@ -1,5 +1,6 @@
 // What the log says when the graphics card is lost (VK_ERROR_DEVICE_LOST, or no answer for 10 s): the last commands and which of them the card had not finished, memory that the game gave back shortly before, and what the driver knows
-// (VK_EXT_device_fault). Costs a few nanoseconds a command. TMX_MARKS=1 also puts a mark behind every command (VK_NV_device_diagnostic_checkpoints): then the driver names the very command where the card stood. For the hunt only, it costs time.
+// (VK_EXT_device_fault). Costs a few nanoseconds a command. TMX_MARKS=1 also puts a mark behind every command (VK_NV_device_diagnostic_checkpoints): then the driver names the very command where the card stood. It goes through the recorder like the commands themselves (relay.cpp). For the hunt only, it costs time.
+// TMX_TEST_MARKS=1 is the same; slot.py sets it for every run that does not measure alone, so that a loss in any test run names its command.
 #pragma once
 #include "vk.h"
 #include <atomic>
@@ -39,12 +40,12 @@ inline void tell(VkDevice device, VkQueue queue, unsigned long long done, bool r
 // Before the device is made: which extensions of these the card has (extensions, features), and after it: their functions
 struct Wish { VkPhysicalDeviceFaultFeaturesEXT fault{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FAULT_FEATURES_EXT, nullptr, VK_TRUE, VK_FALSE }; bool has_fault = false, has_marks = false; };
 inline void wish(Wish& w, VkPhysicalDevice p, std::vector<const char*>& names, void*& chain) {
-    unsigned m = 0; vkEnumerateDeviceExtensionProperties(p, nullptr, &m, nullptr); std::vector<VkExtensionProperties> e(m); vkEnumerateDeviceExtensionProperties(p, nullptr, &m, e.data()); const char* t = getenv("TMX_MARKS"); bool want = t && atoi(t);
+    unsigned m = 0; vkEnumerateDeviceExtensionProperties(p, nullptr, &m, nullptr); std::vector<VkExtensionProperties> e(m); vkEnumerateDeviceExtensionProperties(p, nullptr, &m, e.data()); auto on = [](const char* name) { const char* t = getenv(name); return t && atoi(t); }; const bool want = on("TMX_MARKS") || on("TMX_TEST_MARKS");
     for (auto& x : e) { w.has_fault |= !strcmp(x.extensionName, VK_EXT_DEVICE_FAULT_EXTENSION_NAME); w.has_marks |= want && !strcmp(x.extensionName, VK_NV_DEVICE_DIAGNOSTIC_CHECKPOINTS_EXTENSION_NAME); }
     if (w.has_fault) { names.push_back(VK_EXT_DEVICE_FAULT_EXTENSION_NAME); w.fault.pNext = chain; chain = &w.fault; } if (w.has_marks) names.push_back(VK_NV_DEVICE_DIAGNOSTIC_CHECKPOINTS_EXTENSION_NAME);
 }
 inline void begin(VkDevice d, const Wish& w) {
-    number = 1; fault = w.has_fault ? (PFN_vkGetDeviceFaultInfoEXT)vkGetDeviceProcAddr(d, "vkGetDeviceFaultInfoEXT") : nullptr; mark = w.has_marks ? (PFN_vkCmdSetCheckpointNV)vkGetDeviceProcAddr(d, "vkCmdSetCheckpointNV") : nullptr; marks = w.has_marks ? (PFN_vkGetQueueCheckpointData2NV)vkGetDeviceProcAddr(d, "vkGetQueueCheckpointData2NV") : nullptr; if (!marks) mark = nullptr;
+    number = 1; fault = w.has_fault ? (PFN_vkGetDeviceFaultInfoEXT)vkGetDeviceProcAddr(d, "vkGetDeviceFaultInfoEXT") : nullptr; mark = w.has_marks ? (PFN_vkCmdSetCheckpointNV)vkGetDeviceProcAddr(d, "vkCmdSetCheckpointNV") : nullptr; marks = w.has_marks ? (PFN_vkGetQueueCheckpointData2NV)vkGetDeviceProcAddr(d, "vkGetQueueCheckpointData2NV") : nullptr; if (!marks) mark = nullptr; if (mark) log("graphics: every command leaves a mark on the card");
 }
 }
 // Every command that makes the card work leaves its name and place. The names stand for the function pointers of vk.h again inside of their own macros

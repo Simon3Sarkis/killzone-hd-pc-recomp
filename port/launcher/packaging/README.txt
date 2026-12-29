@@ -1,4 +1,4 @@
-Killzone HD - PC version 1.0.6
+Killzone HD - PC version 1.0.7
 ==============================
 
 The PlayStation 3 game Killzone HD (2012) as a PC program. It is made on your PC, once, from your own copy of the game.
@@ -14,9 +14,12 @@ What is in it
 - Keyboard and mouse, and controllers, with the right signs on the screen. Buttons and keys can be changed, also with the
   controller. "Button layout" is Modern for new players (R2 fires, L2 held zooms)
   or Original. Sprint: hold the button, or one press ("Toggle"). "Zoom sensitivity" is for the mouse while you zoom:
-  100% feels the same as without zoom. Haptics (Beta): tried with made-up ones only.
+  100% feels the same as without zoom.
+- Haptics, for a DualSense on its USB cable and Switch Pro: "Full" makes shots, hits, explosions and steps out of the
+  game's own sounds.
 - PC settings in the game's own menu, OPTIONS. HDR. Upscaling: FSR 3; DLSS, FSR 4 (Beta) and XeSS as downloads by
-  "Upscaling downloads".
+  "Upscaling downloads". Internal resolution from 25 to 400%.
+- "Effects style": muzzle flashes, glow, leaves and reflections as on the PlayStation 2, if you like. Made by MarkPremier.
 - Photo mode: F3 while you play, or pause, PC settings, Photo mode. The pictures lie in your folder Pictures.
 - Films: hold CROSS or START for a second to skip one. "Skip intro" (PC settings, System): no logos, straight to the main menu.
 - Check for updates, in the game and in the Configuration.
@@ -25,7 +28,8 @@ What is known
 - Not there yet: play over the internet, the edition for the USA.
 - Steam Deck and Linux have a download of their own. This one is for Windows.
 - Tried so far on one PC only: Windows 11, GeForce RTX 4090, Ryzen 9 9950X3D. Radeon, Intel and older PCs are news to us.
-- HDR has never been seen on a real HDR display, only measured.
+- HDR has never been seen on a real HDR display, only measured. Haptics were measured, but nobody has held them in the
+  hand yet: tell us how they feel.
 - With two players on one screen the picture is made without upscaling.
 - No native speaker has read the French, Spanish, German, Italian and Dutch words of the PC settings yet.
 - In the first trench barbed wire blocks the way until a comrade opens it, after about a minute and a half. That is the game.

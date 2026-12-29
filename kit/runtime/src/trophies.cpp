@@ -79,7 +79,7 @@ static Png picture_of(const Set& s, u32 id) {
 }
 static void show(const std::shared_ptr<Set>& s, std::vector<u32> earned) {
     std::vector<std::pair<u32, std::shared_ptr<trophies::Card>>> cards; for (u32 id : earned) {
-    const Trophy& t = s->trophies[id]; log("trophies: %u is earned, %s", id, t.name.c_str()); if (t.grade != 'P' && channel::shows_messages()) continue; auto c = std::make_shared<trophies::Card>(); auto w = words_of(t); c->head = menus::tr(trophies::cup(t.grade)); c->name = w.first; c->detail = w.second; c->colour = trophies::colour_of(t.grade); cards.push_back({ id, c }); }
+    const Trophy& t = s->trophies[id]; log("trophies: %u is earned, %s", id, t.name.c_str()); if (t.grade != 'P' && channel::shows_messages()) continue; auto c = std::make_shared<trophies::Card>(); auto w = words_of(t); c->head = menus::tr(trophies::game::word ? trophies::game::word : trophies::cup(t.grade)); c->name = w.first; c->detail = w.second; c->colour = trophies::colour_of(t.grade); cards.push_back({ id, c }); }
     if (!cards.empty()) std::thread([s, cards] { for (auto& [id, c] : cards) { c->picture = picture_of(*s, id); notice_card(c); } }).detach();
 }
 namespace trophies {
@@ -118,15 +118,19 @@ LIB(sceNpTrophyRegisterContext) {  // (context, handle, status callback, the gam
     if (!had) { u32 n = (u32)s->trophies.size(); for (auto [step, all] : { std::pair<u32, u32>{ SETUP, 3 }, { PROGRESS, n }, { FINISH, 4 } }) for (u32 i = 0; i <= all; i++) if (u64 r = tell(step, i, all)) return r; Lock l(lock); if (!save_state(*s)) return NO_SPACE; }
     if (u64 r = tell(COMPLETE, 0, 0)) return r; Lock l(lock); s->registered = true; use(s); return OK;
 }
-static u64 earn(const std::shared_ptr<Set>& s, u32 id, u32& platinum) {   // the lock is held
+static u64 earn(const std::shared_ptr<Set>& s, u32 id, u32& platinum, bool quiet = false) {   // the lock is held
     auto i = s->trophies.find(id); platinum = ~0u; if (i == s->trophies.end()) return NO_SUCH_TROPHY; Trophy& t = i->second; if (t.grade == 'P') return ONLY_BY_ITSELF; if (t.when) return ALREADY_UNLOCKED;
     t.when = now(); Trophy* top = nullptr; if (auto p = s->trophies.find((u32)t.platinum); t.platinum >= 0 && p != s->trophies.end() && !p->second.when) { top = &p->second; for (auto& [n, x] : s->trophies) if (x.platinum == t.platinum && !x.when) top = nullptr; } if (top) top->when = t.when;
-    if (!save_state(*s)) { t.when = 0; if (top) top->when = 0; return NO_SPACE; } changed++; tell(id, t, false); if (top) platinum = (u32)t.platinum; show(s, top ? std::vector<u32>{ id, platinum } : std::vector<u32>{ id }); return OK;
+    if (!save_state(*s)) { t.when = 0; if (top) top->when = 0; return NO_SPACE; } changed++; tell(id, t, quiet); if (top) platinum = (u32)t.platinum; if (quiet) log("trophies: %u was earned earlier, %s", id, t.name.c_str()); else show(s, top ? std::vector<u32>{ id, platinum } : std::vector<u32>{ id }); return OK;
 }
 LIB(sceNpTrophyUnlockTrophy) {  // (context, handle, number, platinum's number*): the platinum comes by itself with the last of its trophies
     Lock l(lock); std::shared_ptr<Set> s; if (u64 r = find(A(0), A(1), &s, true)) return r; if (!A(3)) return BAD_ARGUMENT; u32 top; const u64 r = earn(s, A(2), top); if (r == OK) st32(m + A(3), top); return r;
 }
-bool trophies::give(uint32_t n) { Lock l(lock); u32 top; return open_set && earn(open_set, n, top) == OK; }
+bool trophies::give_earlier(const std::vector<uint32_t>& numbers) {
+    Lock l(lock); if (!open_set) return false; auto& s = *open_set; std::vector<u32> fresh; for (u32 n : numbers) if (auto i = s.trophies.find(n); i != s.trophies.end() && !i->second.when && i->second.grade != 'P') i->second.when = now(), fresh.push_back(n);
+    if (fresh.empty()) return true; if (!save_state(s)) { for (u32 n : fresh) s.trophies[n].when = 0; return false; } for (u32 n : fresh) { changed++; tell(n, s.trophies[n], true); } log("trophies: %zu were earned earlier", fresh.size()); return true;
+}
+bool trophies::give(uint32_t n, bool quiet) { Lock l(lock); u32 top; return open_set && earn(open_set, n, top, quiet) == OK; }
 LIB(sceNpTrophyGetTrophyUnlockState) {  // (context, handle, one bit for each trophy (four words, the lowest bit of the first one is trophy 0)*, how many trophies there are*)
     Lock l(lock); std::shared_ptr<Set> s; if (u64 r = find(A(0), A(1), &s, true)) return r; if (!A(2) || !A(3)) return BAD_ARGUMENT; u32 bits[4]{}; for (auto& [n, t] : s->trophies) if (t.when && n < 128) bits[n / 32] |= 1u << n % 32; for (u32 i = 0; i < 4; i++) st32(m + A(2) + i * 4, bits[i]); st32(m + A(3), (u32)s->trophies.size()); return OK;
 }
