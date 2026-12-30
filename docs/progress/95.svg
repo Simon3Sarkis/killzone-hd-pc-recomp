@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="20" viewBox="0 0 110 20" role="img" aria-label="95%">
+  <defs>
+    <linearGradient id="bg-p95" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1d242e"/>
+      <stop offset="100%" stop-color="#131820"/>
+    </linearGradient>
+    <linearGradient id="fill-p95" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#b53310"/>
+      <stop offset="100%" stop-color="#e85820"/>
+    </linearGradient>
+    <linearGradient id="sheen-p95" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff4eb" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#fff4eb" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="haz-p95" width="12" height="12" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="12" x2="6" y2="0" stroke="#240a04" stroke-opacity="0.16" stroke-width="2"/>
+    </pattern>
+    <clipPath id="clip-p95">
+      <rect width="110" height="20" rx="6"/>
+    </clipPath>
+    <clipPath id="fclip-p95">
+      <rect width="104" height="20"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#clip-p95)">
+    <rect width="110" height="20" fill="url(#bg-p95)"/>
+    <g clip-path="url(#fclip-p95)">
+      <rect width="104" height="20" fill="url(#fill-p95)"/>
+      <rect width="104" height="20" fill="url(#haz-p95)"/>
+      <rect x="104" y="0" width="1.8" height="20" transform="translate(-1.8,0)" fill="#ffab7a" fill-opacity="0.86"/>
+    </g>
+    <rect width="110" height="45%" fill="url(#sheen-p95)"/>
+    <rect width="110" height="20" rx="6" fill="none" stroke="#859eb5" stroke-opacity="0.34" stroke-width="1.2"/>
+  </g>
+  <text x="50%" y="14.0" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#100b09" stroke="#100b09" stroke-width="2.4" stroke-linejoin="round" stroke-opacity="0.88" aria-hidden="true">95%</text>
+  <text x="50%" y="14.0" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#fffaf7">95%</text>
+</svg>

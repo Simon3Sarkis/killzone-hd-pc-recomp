@@ -1,37 +1,49 @@
-<div align="center">
+<p align="center"><img src="docs/banner.jpg" alt="Killzone HD on PC" width="100%"></p>
 
-<img src="docs/pictures/icon.png" width="96" alt="">
+<p align="center">
+<a href="../../releases/latest"><img src="docs/buttons/download.svg" alt="Download" height="40"></a>
+<a href="#install"><img src="docs/buttons/how-to-install.svg" alt="How to install" height="40"></a>
+<a href="#what-is-in-it"><img src="docs/buttons/what-is-in-it.svg" alt="What is in it" height="40"></a>
+<a href="#steam-deck-and-linux"><img src="docs/buttons/steam-deck-and-linux.svg" alt="Steam Deck and Linux" height="40"></a>
+<a href="docs/STATUS.md"><img src="docs/buttons/status.svg" alt="Status" height="40"></a>
+<a href="#something-is-wrong"><img src="docs/buttons/report-a-problem.svg" alt="Report a problem" height="40"></a>
+</p>
 
-# Killzone HD on PC
+<p align="center"><a href="https://recomplauncher.com/game/killzone-hd-pc-recomp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a></p>
 
-**A native Windows, Steam Deck and Linux port of the PlayStation 3 game, made from your own copy.**
+<p align="center"><a href="docs/STATUS.md"><img src="docs/progress/panel.svg" alt="96% overall: Core game 98%, Platforms and input 93%, Performance 94%, Picture 96%, Player features 99%" width="100%"></a><br><sub>Our own estimates, not measurements. What each number stands for: <a href="docs/STATUS.md">Status</a></sub></p>
 
-[**Download**](../../releases/latest) · [How to install](#install) · [What is in it](#what-is-in-it) · [Steam Deck and Linux](#steam-deck-and-linux) · [Report a problem](#something-is-wrong)
+**Killzone HD on PC** is an unofficial, native Windows, Steam Deck and Linux port of the PlayStation 3 game Killzone HD (2012), made from your own copy. The game's program is translated into C++ and compiled on your own PC, once. It is no emulator: what runs is a normal PC program with a Vulkan renderer.
 
-<img src="docs/pictures/hero.jpg" alt="In the mountains, 4K">
+> [!IMPORTANT]
+> **Bring your own game.** You need your own copy of the game, the European edition BCES01743. There is no program code, no sound and no key of the game here, only the screenshots on this page.
 
-</div>
+> [!NOTE]
+> FSR 4, XeSS, HDR, DualSense haptics and taking over saves from RPCS3 are in the Windows version only. Linux and the Steam Deck include FSR 3 and optional DLSS for GeForce RTX cards.
 
-An unofficial port of Killzone HD (2012). The game's program is translated into C++ and compiled on your own PC, once. It is no emulator: what runs is a normal PC program with a Vulkan renderer.
-
-> **You need your own copy of the game,** the European edition BCES01743. There is no program code, no sound and no key of the game here, only the screenshots on this page.
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## Pictures
 
-<table>
-<tr>
-<td width="50%"><img src="docs/pictures/trench.jpg" alt="The first mission"><br><sub>The first mission</sub></td>
-<td width="50%"><img src="docs/pictures/plaza.jpg" alt="Under fire in the city"><br><sub>Under fire in the city</sub></td>
-</tr>
-<tr>
-<td width="50%"><img src="docs/pictures/swamp.jpg" alt="The swamp"><br><sub>The swamp</sub></td>
-<td width="50%"><img src="docs/pictures/river.jpg" alt="At the river"><br><sub>At the river</sub></td>
-</tr>
-<tr>
-<td width="50%"><img src="docs/pictures/wasteland.jpg" alt="In the wasteland"><br><sub>In the wasteland</sub></td>
-<td width="50%"><img src="docs/pictures/heat.jpg" alt="Luger's heat vision"><br><sub>Luger's heat vision</sub></td>
-</tr>
-</table>
+<p align="center">
+  <img src="docs/pictures/trench.jpg" alt="The first mission" width="49%">
+  <img src="docs/pictures/plaza.jpg" alt="Under fire in the city" width="49%">
+  <br><sub>The first mission · Under fire in the city</sub>
+</p>
+
+<p align="center">
+  <img src="docs/pictures/swamp.jpg" alt="The swamp" width="49%">
+  <img src="docs/pictures/river.jpg" alt="At the river" width="49%">
+  <br><sub>The swamp · At the river</sub>
+</p>
+
+<p align="center">
+  <img src="docs/pictures/wasteland.jpg" alt="In the wasteland" width="49%">
+  <img src="docs/pictures/heat.jpg" alt="Luger's heat vision" width="49%">
+  <br><sub>In the wasteland · Luger's heat vision</sub>
+</p>
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## What is in it
 
@@ -51,12 +63,11 @@ An unofficial port of Killzone HD (2012). The game's program is translated into 
 
 All of it is in the game's own menu, under OPTIONS, PC settings:
 
-<table>
-<tr>
-<td width="50%"><img src="docs/pictures/settings.jpg" alt="PC settings, Display"><br><sub>PC settings, Display</sub></td>
-<td width="50%"><img src="docs/pictures/photo.jpg" alt="Photo mode"><br><sub>Photo mode</sub></td>
-</tr>
-</table>
+<p align="center">
+  <img src="docs/pictures/settings.jpg" alt="PC settings, Display" width="49%">
+  <img src="docs/pictures/photo.jpg" alt="Photo mode" width="49%">
+  <br><sub>PC settings, Display · Photo mode</sub>
+</p>
 
 **Field of view, 100% and 150%**
 
@@ -65,6 +76,8 @@ All of it is in the game's own menu, under OPTIONS, PC settings:
 **21:9**
 
 <img src="docs/pictures/wide.jpg" alt="The same place in 21:9">
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## Install
 
@@ -78,13 +91,19 @@ A guide with pictures lies in the download:
 
 **Your PC:** Windows 10 or 11 (64 bit), or Linux with glibc 2.38 or newer (SteamOS 3.7, Ubuntu 24.04, Fedora 39, Debian 13). A processor with AVX2 (Intel from 2013, AMD from 2015), 8 GB of memory, a graphics card with Vulkan 1.3.
 
+<img src="docs/divider.svg" alt="" width="100%">
+
 ## Steam Deck and Linux
 
 There is a native version with a setup of its own, `Killzone-HD-...-Linux-x64.tar.gz` in the [releases](../../releases/latest). No Windows PC and no Proton are needed; the README inside has the steps. On the Steam Deck it ran at 60 FPS at the places we measured. It has FSR 3, and DLSS as a download for GeForce RTX cards. FSR 4, XeSS, HDR and taking over saves from RPCS3 are only in the Windows version.
 
+<img src="docs/divider.svg" alt="" width="100%">
+
 ## Something is wrong?
 
 Windows: in the game OPTIONS, PC settings, System, **Save a report**, or if the game does not start "Killzone HD Configuration", SAVE A REPORT. Linux: the file `log.txt` in the folder `KillzoneHD/player` in your home folder (it can show your user name). [Open an issue](../../issues) with that file, and write what happened, in which mission and place. Never attach anything else out of the folder `recompdata`: it holds parts of the game.
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## For the curious
 
@@ -115,6 +134,8 @@ python ../kit/launcher/build.py program config --input-layer
 `kit/README.md` and `kit/docs/INTERFACE.md` explain the names and files. The folder for Linux is `port/linux`, its setup `kit/linux_setup` (`kit/docs/LINUX_SETUP.md`).
 
 </details>
+
+<img src="docs/divider.svg" alt="" width="100%">
 
 ## Licence
 

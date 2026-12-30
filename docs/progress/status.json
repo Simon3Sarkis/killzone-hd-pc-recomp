@@ -1,0 +1,155 @@
+{
+ "version": "1.0.7",
+ "summary": "The campaign, Battlefields against bots and split screen run natively on Windows, Steam Deck and Linux, with a few graphics, zoom and Linux upscaling items open.",
+ "areas": [
+  {
+   "name": "Core game",
+   "share": 45,
+   "parts": [
+    {
+     "name": "Recompiler and runtime",
+     "progress": 95,
+     "weight": 3,
+     "text": "The PPU and SPU translators and PS3 system calls run Killzone HD natively on PC. Only the European edition (BCES01743) is supported."
+    },
+    {
+     "name": "Vulkan renderer",
+     "progress": 95,
+     "weight": 3,
+     "text": "Draws the game up to 4K and 400% internal resolution, and 1.0.7 fixed intermittent black startup windows. Open: a black shape in the top right corner ([#20](https://github.com/Simon3Sarkis/killzone-hd-pc-recomp/issues/20))."
+    },
+    {
+     "name": "Campaign, Battlefields and trophies",
+     "progress": 100,
+     "weight": 3,
+     "text": "The campaign, Battlefields against bots, two-player split screen and trophies work."
+    },
+    {
+     "name": "Game files setup",
+     "progress": 100,
+     "weight": 2,
+     "text": "One-folder setup extracts and builds your copy and can fetch RPCS3 and PS3 system software. Version 1.0.7 fixed .iso images with truncated file names."
+    },
+    {
+     "name": "PlayStation 2 effects",
+     "progress": 100,
+     "weight": 1,
+     "text": "Optional PS2-style muzzle flashes, glow, leaves and reflections by MarkPremier were added in 1.0.7 (off by default)."
+    }
+   ],
+   "value": 97.5
+  },
+  {
+   "name": "Platforms and input",
+   "share": 15,
+   "parts": [
+    {
+     "name": "Windows",
+     "progress": 100,
+     "weight": 3,
+     "text": "Main release for Windows 10 and 11 (64 bit) with AVX2 and Vulkan 1.3, including all upscalers, HDR, DualSense haptics and RPCS3 save import."
+    },
+    {
+     "name": "Steam Deck and Linux",
+     "progress": 90,
+     "weight": 3,
+     "text": "Native Linux x64 build (glibc 2.38+) with its own setup, running at 60 FPS at measured Steam Deck places; 1.0.7 added FSR 3 and DLSS awaiting confirmation ([#19](https://github.com/Simon3Sarkis/killzone-hd-pc-recomp/issues/19)). FSR 4, XeSS, HDR, DualSense haptics and RPCS3 saves are Windows only."
+    },
+    {
+     "name": "Controllers, keyboard and mouse",
+     "progress": 90,
+     "weight": 2,
+     "text": "Keyboard, mouse and controllers work with matching on-screen prompts. Open: the sniper scope takes many mouse scrolls to zoom in fully ([#21](https://github.com/Simon3Sarkis/killzone-hd-pc-recomp/issues/21))."
+    },
+    {
+     "name": "DualSense triggers and haptics",
+     "progress": 90,
+     "weight": 2,
+     "text": "Adaptive triggers and full sound-driven haptics for shots, hits, explosions and steps work on Windows (DualSense on USB and Switch Pro). Not available on Linux."
+    }
+   ],
+   "value": 93.0
+  },
+  {
+   "name": "Performance",
+   "share": 15,
+   "parts": [
+    {
+     "name": "High frame rates",
+     "progress": 90,
+     "weight": 3,
+     "text": "Any limit up to 240 FPS, or unlocked. Open: a player reports that Luger's heat vision costs nearly half the frame rate."
+    },
+    {
+     "name": "Steam Deck performance",
+     "progress": 95,
+     "weight": 2,
+     "text": "Ran at 60 FPS at the places measured on Steam Deck."
+    },
+    {
+     "name": "Startup and GPU memory",
+     "progress": 100,
+     "weight": 2,
+     "text": "Version 1.0.7 fixed black startup windows when the performance display was on and added a low-memory warning for 400% internal resolution."
+    }
+   ],
+   "value": 94.28571428571429
+  },
+  {
+   "name": "Picture",
+   "share": 12,
+   "parts": [
+    {
+     "name": "Resolution and widescreen",
+     "progress": 100,
+     "weight": 3,
+     "text": "Runs up to 4K, up to 400% internal resolution, and 16:9 to 32:9 aspect ratios."
+    },
+    {
+     "name": "Upscaling",
+     "progress": 90,
+     "weight": 3,
+     "text": "FSR 3 is built in and DLSS is downloadable on Windows and Linux; FSR 4 (Beta) and XeSS are Windows only. Linux upscaling awaits confirmation ([#19](https://github.com/Simon3Sarkis/killzone-hd-pc-recomp/issues/19))."
+    },
+    {
+     "name": "HDR, FOV and HUD",
+     "progress": 100,
+     "weight": 2,
+     "text": "Field of view up to 150% with separate weapon FOV, colour controls, and toggles for film grain, motion blur, camera sway, HUD size and crosshair size. HDR is Windows only."
+    }
+   ],
+   "value": 96.25
+  },
+  {
+   "name": "Player features",
+   "share": 13,
+   "parts": [
+    {
+     "name": "PC settings menu",
+     "progress": 100,
+     "weight": 3,
+     "text": "All options live under OPTIONS, PC settings in the game's own menus; 1.0.7 fixed missing German, Italian and Dutch labels."
+    },
+    {
+     "name": "Built-in updates",
+     "progress": 100,
+     "weight": 2,
+     "text": "Check for updates inside the game shows what is new and installs the update."
+    },
+    {
+     "name": "Photo mode",
+     "progress": 100,
+     "weight": 2,
+     "text": "F3 pauses the game and lets the camera fly anywhere."
+    },
+    {
+     "name": "Saved games and reports",
+     "progress": 95,
+     "weight": 2,
+     "text": "Saves from RPCS3 can come along on Windows, not yet on Linux. Save a report writes one file on Windows; on Linux it is log.txt."
+    }
+   ],
+   "value": 98.88888888888889
+  }
+ ]
+}
