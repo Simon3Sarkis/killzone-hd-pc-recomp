@@ -1,6 +1,27 @@
 # What changed in the kit
 
+## 30 December 2026: the Linux setup never installs over another game (TAKE THIS AT ONCE, every port with a Linux version)
+- **The fault:** `~setup/busy` without a name counted as "an installation of ours that was not finished", and every finished installation kept that file. Found in Steam's list, one port was installed over another one; what stood in the other one's files.json and not in the new one was deleted. Saves survived.
+- **New `linux_setup/engine/whose.py`**: whose folder is it? By the name in files.json (`program`, new), else the files in that list, a broken-off move, the program beside start.sh, the name in the mark, setup.txt. Asked in every way to choose a folder, at the start of the work and again before the first file is replaced or deleted. Refused in words (English, French, Spanish).
+- **The mark is now `~setup/at work` with the program's name in it**, goes away when the installation is finished, and stays when it was stopped. The old `busy` is taken away at the next installation: released setups of other ports take any folder with it for their own.
+- While a setup is at work a FOLDER `~setup/busy` lies there: a setup of before cannot open it, so it does not begin beside the new one, nor takes the folder for its own.
+- An installation that lost its program or start.sh is found by its list; lists that are no lists and folders that may not be looked into end nothing any more.
+- **Only looking deletes nothing** (`finish_moving` without the lock): files take their places, the deleting waits in moving.json for the next installation.
+- **The plan of a setup before today never deletes** (its list has no `program`): it may have been at work over another game, and its "gone" has that game's files. They are left; a look takes the names out of moving.json too, for the old setup may still lie in that folder. The names wait in ~setup/left.json until an installation is finished; the last page, the text output and setup.txt say it.
+- As long as the setup that lies in the folder is another game's, such a plan does not make the folder ours: that game's own setup can repair it.
+- No room to write moving.json again: no error, the same once more at the next start.
+- A refusal after the lock was taken takes our mark away again; a foreign mark in a folder whose list is ours closes nobody out.
+- `mutants.py` says how many were tried; without WINDOW those of pages.py, app.py and newer.py are named as not tried, and it ends with an error.
+- **Not covered:** setups that are out already. A folder with an old empty `busy` is only safe from an old download of another port once its own game was installed or updated with a new setup, and an old setup still takes a folder with ITS standard name that has a files.json (place()).
+- Installations of before without the new marks are known and brought up to date as always; nothing to do in game.py. `PROGRAM` must never change between two versions of a port.
+- The Windows setup does not have the fault: there an installation is only known by its own program with user/setup.ini, and a folder that is not empty gets one of its own inside.
 
+## 30 December 2026: a glow over the scene on the card, a notch of the mouse wheel for a game
+- **`gpu::glow_over`** (gpu.h, `edges_scene.inc`, `shaders/glow_over.comp`): what some games let the SPUs do with a small picture of light: half its size, fourteen times the mean of four neighbours down and across, added one and a half times, stops at white. In real scenes 0.7 of 255 levels apart on the average, at most 7; an even light and no light exactly the same. Together with `blur_along`: the blur first, then the glow. One game's heat vision had 378 pictures a second without it and 86 with it (the picture went to the SPUs and back); now 465 and 292. Test `gpu edges`, and `edges_test glow BEFORE LIGHT AFTER` with a game's own pictures.
+- **`int wheel_notch(uint32_t port)`** (input.h): the notch of the mouse wheel that the game gets at this look (`WHEEL_UP`, `WHEEL_DOWN`, 0). For games that zoom as long as a button is held: a notch is one picture long, so at 144 a turn of the wheel does a fifth of what it does at 30. The game's own part turns a notch into a time. `TMX_PRESS`: `20:wheel=-1` is one notch down.
+
+## 29 December 2026: an empty black box in the corner
+- **A small black box with nothing in it, top right, for six seconds: at the main menu and after a loading screen.** Some games send a message without words with every automatic load and save; it was shown like any other. `notice()` (dialogs.cpp) now shows nothing when there are no words, and the log says so. **For every game:** `grep "NOTICE: *$" log.txt` finds it in older versions. Test `playerdialogs`, two planted mistakes.
 
 ## 29 December 2026: upscalers on Linux, 400 %, haptics out of MP3 sounds
 - **FSR 3 and DLSS on Linux.** FSR 3 is built in (`upscale_fsr3.cpp`; AMD's context is larger there because wchar_t has 4 bytes). DLSS is a download by the player as on Windows: `upscale_files.cpp` has the list for Linux (NVIDIA's `libnvidia-ngx-dlss.so`, `libnvsdk_ngx.a`), the setup fetches (`setup.sh --new-version maker ADDRESS BYTES FILE`, newer.py `maker`), and the compiler of the setup makes the connector `dlss_connect-2.so` on the player's PC. FSR 4 and XeSS: their makers have them for Windows only; the menu says so. A Linux game passes `PORT_SETUP`. **DLSS was never tried on a real GeForce card under Linux.**

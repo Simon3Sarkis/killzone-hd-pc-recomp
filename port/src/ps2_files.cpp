@@ -97,7 +97,7 @@ void glows(Archive& a, const Read& f) {
     struct Mesh { u32 at, corners, format; }; struct Core { const char* name; std::vector<u32> shaders; std::vector<Mesh> meshes = {}; bool eyes = false; };      // where the instruction stands, and the heads of the meshes. eyes: nothing else has the shader there
     static const Core cores[] = {
         { "entity.helghast.3rd.basecommander.core", { 33720 }, {}, true }, { "entity.helghast.3rd.bodyguard.core", { 26488 }, {}, true }, { "entity.helghast.3rd.elite.core", { 31784 }, {}, true }, { "entity.helghast.3rd.light.core", { 27384 }, {}, true }, { "entity.helghast.3rd.sniper.core", { 25496 }, {}, true },
-        { "entity.helghast.3rd.soldier.core", { 30552 }, {}, true }, { "entity.player.3rd.hghonline.core", { 28168 }, {}, true }, { "level.9.alpinevalley.core", { 1299912 }, {}, true },
+        { "entity.helghast.3rd.figure.core", { 30552 }, {}, true }, { "entity.player.3rd.hghonline.core", { 28168 }, {}, true }, { "level.9.alpinevalley.core", { 1299912 }, {}, true },
         { "level.3.station.core", { 1712424, 1834552 }, { { 17403508, 4, 193 }, { 19882044, 4, 225 }, { 19884956, 4, 225 } } }, { "level.4.lift.core", { 569352 }, { { 9747456, 4, 225 }, { 11090684, 4, 225 }, { 11093596, 4, 225 } } },
         { "level.4.mall.core", { 710520, 832616 }, { { 9722356, 43, 193 }, { 9724052, 43, 193 }, { 9725748, 61, 193 }, { 9728068, 46, 193 }, { 9729876, 35, 193 }, { 9731236, 35, 193 }, { 9735364, 48, 193 }, { 9737268, 178, 193 }, { 9907100, 4, 225 }, { 9910012, 4, 225 }, { 11783652, 4, 225 } } },
         { "level.4.street1.core", { 818200 }, { { 11402236, 4, 225 }, { 11405148, 4, 225 } } }, { "level.4.street2.core", { 1682488 }, { { 17553500, 4, 225 }, { 17556412, 4, 225 } } },

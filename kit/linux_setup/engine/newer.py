@@ -3,7 +3,7 @@
   setup.sh --new-version get [--text]        brings and installs it, with the window or as text. The player has said yes before"""
 import fcntl, json, os, re, shutil, sys, tarfile, time, urllib.error, urllib.request
 from pathlib import Path
-import build, fetch, game, ps3
+import build, fetch, game, ps3, whose
 from words import _, size
 PAGE = getattr(game, 'PAGE', ''); ENDING = '-Linux-x64.tar.gz'
 def folder(to): return Path(to) / 'new version'
@@ -64,6 +64,7 @@ def read(b):                                                           # -> dict
     except (ValueError, KeyError, TypeError, AttributeError, UnicodeDecodeError): pass
     return None
 def bring(to, tell, stop):                                             # -> the new setup.sh. tell(step, share, detail, left)
+    if whose.whose(to, game) == whose.OTHER: raise build.No(build.another())
     if not hold(to): raise build.No(_('A setup is working on a new version already.'))
     code, b = raw(); r = read(b) if not code else None
     if code or not r: raise build.No({10: _('The page cannot be reached. Is there a connection to the internet?'), 11: _('There is no public release of this port yet.'), 12: _('The page has had too many questions for the moment. Try again in an hour.')}.get(code, _("The page's answer was not understood. Nothing was changed.")))

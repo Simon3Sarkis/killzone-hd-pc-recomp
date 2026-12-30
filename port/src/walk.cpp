@@ -4,6 +4,7 @@
 //   The game's own page Controls can move every button and exchange the sticks ("Left Handed"): pace.cpp reads there which button changes the weapon and which stick walks
 //   Next and previous weapon: up and down of the direction pad and the wheel, which the game needs only while a scope is used. The game's own button knows only "the next one"; pace.cpp writes the wanted one into the record the game takes it from
 //   Zoom while the button is held ([picture] zoom_button = hold; the game: one press on, one press off). The game gets one press when the button goes down and one when it is let go, and only while its own view says that it still zooms: it ends the zoom by itself too (reloading, another weapon), and some weapons have none
+//   A scope that goes nearer and away as long as up or down is held: one notch of the wheel is an eighth of a second of it, at every picture rate (it was one step of the game: at 120 pictures a second about sixty notches from one end to the other). Notches that come quicker add up; one the other way ends what is left
 //   Sprint with one press ([picture] sprint_button = toggle; the game: as long as the button is held). It ends with the next press, when the player stands still, and with everything that is done with a weapon: fire, grenade, reloading, crouching, zoom. Until then the button counts as held
 #include "game.h"
 #include "input.h"
@@ -38,12 +39,17 @@ void one_press(Sprint& s, const std::atomic<int>* jobs, u32* press, const u32* a
     if (std::hypot((float)axis[sx] - 127.5f, (float)axis[sx + 1] - 127.5f) > 40) s.walked = std::max(s.walked, t); else if (t > s.walked + 200000) s.on = false;
     for (int k : { 1, 2, 5, 7, 8, 9 }) if (const int b = button(jobs[k]); b >= 0 && b != z && press[b] > 60) s.on = false; press[z] = s.on ? 255 : 0;
 }
+struct Scope { int way; u64 until; };                                    // way: 1 nearer, -1 away
+void notch(Scope& s, u32& in, u32& out, bool in_new, bool out_new, bool wheel, u64 t) {
+    constexpr u64 kNotch = 125000; if (const int way = !wheel ? 0 : in_new ? 1 : out_new ? -1 : 0) { if (way != s.way || s.until < t) s = { way, t }; s.until = std::min(s.until + kNotch, t + 8 * kNotch); } else if (in_new || out_new) s = {};
+    if (t < s.until) (s.way > 0 ? in : out) = 255, (s.way > 0 ? out : in) = 0;
+}
 void hands(u32 port, u32* press, u32* axis) {
     static struct Now { bool up, down; } now[2]; if (port > 1) return; Now& n = now[port]; const bool up = press[PAD_UP] != 0, down = press[PAD_DOWN] != 0; const u64 t = micros(); static Zoom zooms[2]; static Sprint sprints[2]; if (!here(port)) { pace::wishes[port].step = 0; sprints[port] = { false, sprints[port].down, 0 }; n = { up, down }; zooms[port].down = zooms[port].had = false; return; } const auto& w = pace::wishes[port]; const int sx = w.right ? 0 : 2, sy = sx + 1; backwards[port] = axis[sy] > 140;
     if (full) { const float x = ((float)axis[sx] - 127.5f) / 127.5f, y = ((float)axis[sy] - 127.5f) / 127.5f, most = std::max(std::fabs(x), std::fabs(y)); if (most > 0.1f) { const float k = std::min(std::hypot(x, y) / most, 1 / most); axis[sx] = (u32)std::clamp((int)std::lround(127.5f + x * k * 127.5f), 0, 255); axis[sy] = (u32)std::clamp((int)std::lround(127.5f + y * k * 127.5f), 0, 255); } }
     if (once) one_press(sprints[port], w.jobs, press, axis, sx, t); else sprints[port] = {};
     if (const int z = button(w.zooms); hold && z >= 0) hold_zoom(zooms[port], press[z], w.zoom >= 1.01f, t); else zooms[port] = {};
-    if (w.zoom < 1.01f) { if (const int by = (up && !n.up) - (down && !n.down); by) pace::wishes[port].step += by; press[PAD_UP] = press[PAD_DOWN] = 0; } n.up = up; n.down = down;
+    static Scope scopes[2]; if (w.zoom >= 1.01f) notch(scopes[port], press[PAD_UP], press[PAD_DOWN], up && !n.up, down && !n.down, input::wheel_notch(port) != 0, t); else { scopes[port] = {}; if (const int by = (up && !n.up) - (down && !n.down); by) pace::wishes[port].step += by; press[PAD_UP] = press[PAD_DOWN] = 0; } n.up = up; n.down = down;
 }
 Fn* speed_was; void speed(Ppu& c, u8* m) {                             // 22EFA8(body; factor) -> factor
     const u32 body = (u32)c.r[3]; c.pad0 = 1; speed_was(c, m); if (!full || (u32)c.lr != 0x2823D8) return;

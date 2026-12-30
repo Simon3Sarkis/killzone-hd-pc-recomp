@@ -108,6 +108,7 @@ std::string save(); void load(const std::string& text);               // "name =
 bool key_held(Target);      /* a key or mouse button that the player has for it is down now, whatever the game is doing */ const char* target_name(Target); const char* target_title(Target); std::vector<int> keys_of(Target, bool pad = false);
 
 // ---- what a window of ours or a test puts in instead of Windows
+int wheel_notch(uint32_t port);                                       // the notch of the wheel that this look (read) gave to the game, WHEEL_UP or WHEEL_DOWN, 0 = none. It is a press of one look: what a game does as long as a button is held (a scope) needs more than that, and how long a look is goes by the picture rate
 void feed_key(int code, bool down); void feed_mouse(int dx, int dy); void feed_wheel(int notches); void release_keys(); void test_keys();      // test_keys: what is fed counts although no window of ours is in front, for automatic runs. The real keyboard and mouse are not looked at for that
 struct Feedback { uint16_t low, high, left_trigger, right_trigger; uint32_t rgb; int player; uint32_t count, effects; std::vector<uint8_t> effect; };   // what came back to a pretended controller
 uint32_t pretend(Kind, const char* name = nullptr, uint16_t vendor = 0, uint16_t product = 0);   // a pretended controller inside this program, seen by the layer like a real one; 0 = failed. OTHER_PAD: plain axes and buttons, known only through the mapping list

@@ -221,6 +221,7 @@ struct ImagePart { Image* image; VkRect2D part; u32 x0, y0, x1, y1; };
 bool image_at(Space, u32 offset, u32 pitch, u32 width, u32 height, u32 bytes, bool depth, bool write, ImagePart& out); void image_filled(const ImagePart&);
 bool smooth_edges(Space, u32 offset, u32 pitch, u32 width, u32 height, u32 least, u32 share, u32 kind = 0);      // edges_scene.inc: the edges of this picture of 32 bits, in place, as "edgepost-mlaa" on the SPUs does it. least: a step of a colour from which on it is an edge (of 256), share: or the brightest colour >> share; above 31: or so many 256ths of it. kind: which version of that program: 0 the fourth game's (a pixel alone takes an eighth), 1 the first and the fifth game's (it takes 55 of 256). false: not possible
 bool blur_along(Space, u32 offset, u32 pitch, u32 width, u32 height, Space small_space, u32 small_offset, u32 small_pitch);      // the same picture in place, blurred along the directions in a picture of half its size (alpha: how much, red, green: the way, 127 is none), as some games let the SPUs do it
+bool glow_over(Space, u32 offset, u32 pitch, u32 width, u32 height, Space small_space, u32 small_offset, u32 small_pitch);      // the same picture in place: the light in a picture of half its size, blurred widely and added one and a half times, as some games let the SPUs do it
 
 // ---- rsx.cpp
 struct Chip;                                                          // everything between the queue and Vulkan

@@ -162,7 +162,7 @@ struct Player {
     bool turbo_was, back_was; int turbo_step; float steer; double looked_at; float mouse_x, mouse_y; float menu_x, menu_y; double menu_at; int menu_way, menu_wait; int dash; bool dash_was; int wheel_gap; int pad_in; bool pad_spent[PAD_CODES];      // pad_in: 1 play, 2 menu at the last look; pad_spent: held since the other one and with another job now, counts again when it was let go
 };
 static bool photo_was[PORTS], photo_asked; static struct { bool taps[CODES_KEYS]; int dx, dy, wheel, x, y; } spied;      // hands()
-static Player players[PORTS]; static double aim_taken; static int keys_menu = -1, keys_were = -1;                            // the keys at the last look: in a menu, and at which place
+static Player players[PORTS]; static std::atomic<int> notches[PORTS]; int wheel_notch(uint32_t port) { return port < PORTS ? notches[port].load() : 0; } static double aim_taken; static int keys_menu = -1, keys_were = -1;                            // the keys at the last look: in a menu, and at which place
 struct Source { const Slot* pad; bool keyboard; const bool* spent; Seat seat; };
 static uint8_t key_value(int code, bool wheel_open) { if (code >= CODES_KEYS || keys.spent[code] || (code == VK_LBUTTON && now() - clicks_at < 0.25)) return 0; bool wheel = code == WHEEL_UP || code == WHEEL_DOWN; return keys.down[code] || (keys.taps[code] && (!wheel || wheel_open)) ? 255 : 0; }
 static uint8_t pad_value(const Slot& s, int code) { int i = code - PAD_CODE; if (i < 0 || i >= PAD_CODES) return 0; return std::max(s.value[i], s.peak[i]); }
@@ -223,6 +223,7 @@ void read(uint32_t port, Pad& o) {
         auto lean = [&](int minus, float v) { if (v == 0) return; int b = std::abs(stick_byte(v) * 2 - 255); uint8_t& c = way[v < 0 ? minus : minus + 1]; c = std::max(c, (uint8_t)std::min(b, 255)); };
         if (ax == 0) { lean(RX_MINUS, x); lean(RY_MINUS, y); } else if (ax == 2) lean(LX_MINUS, x);
     }
+    notches[port] = !open || !keyboard ? 0 : keys.taps[WHEEL_UP] ? WHEEL_UP : keys.taps[WHEEL_DOWN] ? WHEEL_DOWN : 0;
     if (open && keyboard && (keys.taps[WHEEL_UP] || keys.taps[WHEEL_DOWN])) { for (int c : { (int)WHEEL_UP, (int)WHEEL_DOWN }) if (keys.taps[c]) keys.taps[c]--; me.wheel_gap = 1; }
 
     // the dash: the game waits for a flick of the controller, which is a sudden fall of z below the middle. A real flick forward is noticed by the thread, everything else sends the same fall

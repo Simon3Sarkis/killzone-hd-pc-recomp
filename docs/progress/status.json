@@ -1,6 +1,6 @@
 {
- "version": "1.0.7",
- "summary": "The campaign, Battlefields against bots and split screen run natively on Windows, Steam Deck and Linux, with a few graphics, zoom and Linux upscaling items open.",
+ "version": "1.0.8",
+ "summary": "The campaign, Battlefields against bots and split screen run natively on Windows, Steam Deck and Linux.",
  "areas": [
   {
    "name": "Core game",
@@ -14,9 +14,9 @@
     },
     {
      "name": "Vulkan renderer",
-     "progress": 95,
+     "progress": 100,
      "weight": 3,
-     "text": "Draws the game up to 4K and 400% internal resolution, and 1.0.7 fixed intermittent black startup windows. Open: a black shape in the top right corner ([#20](https://github.com/Simon3Sarkis/killzone-hd-pc-recomp/issues/20))."
+     "text": "Draws the game up to 4K and 400% internal resolution. 1.0.8 removed the empty black box in the top right corner ([#20](https://github.com/Simon3Sarkis/killzone-hd-pc-recomp/issues/20))."
     },
     {
      "name": "Campaign, Battlefields and trophies",
@@ -28,7 +28,7 @@
      "name": "Game files setup",
      "progress": 100,
      "weight": 2,
-     "text": "One-folder setup extracts and builds your copy and can fetch RPCS3 and PS3 system software. Version 1.0.7 fixed .iso images with truncated file names."
+     "text": "One-folder setup extracts and builds your copy and can fetch RPCS3 and PS3 system software. Since 1.0.8 the Linux setup never installs over another game."
     },
     {
      "name": "PlayStation 2 effects",
@@ -37,7 +37,7 @@
      "text": "Optional PS2-style muzzle flashes, glow, leaves and reflections by MarkPremier were added in 1.0.7 (off by default)."
     }
    ],
-   "value": 97.5
+   "value": 98.75
   },
   {
    "name": "Platforms and input",
@@ -51,15 +51,15 @@
     },
     {
      "name": "Steam Deck and Linux",
-     "progress": 90,
+     "progress": 95,
      "weight": 3,
-     "text": "Native Linux x64 build (glibc 2.38+) with its own setup, running at 60 FPS at measured Steam Deck places; 1.0.7 added FSR 3 and DLSS awaiting confirmation ([#19](https://github.com/Simon3Sarkis/killzone-hd-pc-recomp/issues/19)). FSR 4, XeSS, HDR, DualSense haptics and RPCS3 saves are Windows only."
+     "text": "Native Linux x64 build (glibc 2.38+) with its own setup, running at 60 FPS at measured Steam Deck places, with FSR 3 and DLSS. HDR, DualSense haptics and bringing saves over from RPCS3 are Windows only."
     },
     {
      "name": "Controllers, keyboard and mouse",
-     "progress": 90,
+     "progress": 100,
      "weight": 2,
-     "text": "Keyboard, mouse and controllers work with matching on-screen prompts. Open: the sniper scope takes many mouse scrolls to zoom in fully ([#21](https://github.com/Simon3Sarkis/killzone-hd-pc-recomp/issues/21))."
+     "text": "Keyboard, mouse and controllers work with matching on-screen prompts. 1.0.8 fixed the slow sniper scope on the mouse wheel ([#21](https://github.com/Simon3Sarkis/killzone-hd-pc-recomp/issues/21)) and the button pictures after \"Restore Default Settings\" ([#23](https://github.com/Simon3Sarkis/killzone-hd-pc-recomp/issues/23))."
     },
     {
      "name": "DualSense triggers and haptics",
@@ -68,7 +68,7 @@
      "text": "Adaptive triggers and full sound-driven haptics for shots, hits, explosions and steps work on Windows (DualSense on USB and Switch Pro). Not available on Linux."
     }
    ],
-   "value": 93.0
+   "value": 96.5
   },
   {
    "name": "Performance",
@@ -76,9 +76,9 @@
    "parts": [
     {
      "name": "High frame rates",
-     "progress": 90,
+     "progress": 100,
      "weight": 3,
-     "text": "Any limit up to 240 FPS, or unlocked. Open: a player reports that Luger's heat vision costs nearly half the frame rate."
+     "text": "Any limit up to 240 FPS, or unlocked. Since 1.0.8 the game runs about three times as fast as before with Luger's heat vision on (test PC)."
     },
     {
      "name": "Steam Deck performance",
@@ -93,7 +93,7 @@
      "text": "Version 1.0.7 fixed black startup windows when the performance display was on and added a low-memory warning for 400% internal resolution."
     }
    ],
-   "value": 94.28571428571429
+   "value": 98.57142857142857
   },
   {
    "name": "Picture",
@@ -107,9 +107,9 @@
     },
     {
      "name": "Upscaling",
-     "progress": 90,
+     "progress": 100,
      "weight": 3,
-     "text": "FSR 3 is built in and DLSS is downloadable on Windows and Linux; FSR 4 (Beta) and XeSS are Windows only. Linux upscaling awaits confirmation ([#19](https://github.com/Simon3Sarkis/killzone-hd-pc-recomp/issues/19))."
+     "text": "FSR 3 is built in and DLSS is downloadable on Windows and Linux (confirmed by a player, [#19](https://github.com/Simon3Sarkis/killzone-hd-pc-recomp/issues/19)). FSR 4 (Beta) and XeSS are Windows only."
     },
     {
      "name": "HDR, FOV and HUD",
@@ -118,7 +118,7 @@
      "text": "Field of view up to 150% with separate weapon FOV, colour controls, and toggles for film grain, motion blur, camera sway, HUD size and crosshair size. HDR is Windows only."
     }
    ],
-   "value": 96.25
+   "value": 100.0
   },
   {
    "name": "Player features",

@@ -11,7 +11,7 @@
 
 <p align="center"><a href="https://recomplauncher.com/game/killzone-hd-pc-recomp"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a></p>
 
-<p align="center"><a href="docs/STATUS.md"><img src="docs/progress/panel.svg" alt="96% overall: Core game 98%, Platforms and input 93%, Performance 94%, Picture 96%, Player features 99%" width="100%"></a><br><sub>Our own estimates, not measurements. What each number stands for: <a href="docs/STATUS.md">Status</a></sub></p>
+<p align="center"><a href="docs/STATUS.md"><img src="docs/progress/panel.svg" alt="99% overall: Core game 99%, Platforms and input 96%, Performance 99%, Picture 100%, Player features 99%" width="100%"></a><br><sub>Our own estimates, not measurements. What each number stands for: <a href="docs/STATUS.md">Status</a></sub></p>
 
 **Killzone HD on PC** is an unofficial, native Windows, Steam Deck and Linux port of the PlayStation 3 game Killzone HD (2012), made from your own copy. The game's program is translated into C++ and compiled on your own PC, once. It is no emulator: what runs is a normal PC program with a Vulkan renderer.
 

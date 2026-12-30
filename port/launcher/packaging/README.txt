@@ -1,4 +1,4 @@
-Killzone HD - PC version 1.0.7
+Killzone HD - PC version 1.0.8
 ==============================
 
 The PlayStation 3 game Killzone HD (2012) as a PC program. It is made on your PC, once, from your own copy of the game.
